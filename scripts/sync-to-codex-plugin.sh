@@ -2,6 +2,7 @@
 #
 # sync-to-codex-plugin.sh
 #
+# Upstream-only utility. js-super ships directly from its own marketplace.
 # Sync this superpowers checkout → prime-radiant-inc/openai-codex-plugins.
 # Clones the fork fresh into a temp dir, rsyncs tracked upstream plugin content
 # (including committed Codex files under .codex-plugin/ and assets/), commits,
@@ -160,6 +161,12 @@ done
 # =============================================================================
 
 die() { echo "ERROR: $*" >&2; exit 1; }
+
+# This tool targets plugins/superpowers and excludes runtime files required by js-super.
+if [[ -f "$UPSTREAM/.codex-plugin/plugin.json" ]]; then
+  PLUGIN_NAME="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["name"])' "$UPSTREAM/.codex-plugin/plugin.json")"
+  [[ "$PLUGIN_NAME" == "superpowers" ]] || die "Upstream superpowers only. For js-super see docs/README.codex.md."
+fi
 
 command -v rsync >/dev/null   || die "rsync not found in PATH"
 command -v git >/dev/null     || die "git not found in PATH"

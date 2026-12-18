@@ -1,67 +1,40 @@
-# Installing Superpowers for Codex
+# Codex에 js-super 설치하기
 
-Enable superpowers skills in Codex via native skill discovery. Just clone and symlink.
+Git과 Python 3.10 이상, `codex plugin` 명령이 있는 Codex CLI를 준비합니다.
+macOS와 Linux의 Bash 또는 Zsh 기준입니다. 설치할 때 프로젝트에 Python 패키지를 추가할 필요는 없습니다.
 
-## Prerequisites
+## GitHub에서 설치
 
-- Git
-
-## Installation
-
-1. **Clone the superpowers repository:**
-   ```bash
-   git clone https://github.com/obra/superpowers.git ~/.codex/superpowers
-   ```
-
-2. **Create the skills symlink:**
-   ```bash
-   mkdir -p ~/.agents/skills
-   ln -s ~/.codex/superpowers/skills ~/.agents/skills/superpowers
-   ```
-
-   **Windows (PowerShell):**
-   ```powershell
-   New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.agents\skills"
-   cmd /c mklink /J "$env:USERPROFILE\.agents\skills\superpowers" "$env:USERPROFILE\.codex\superpowers\skills"
-   ```
-
-3. **Restart Codex** (quit and relaunch the CLI) to discover the skills.
-
-## Migrating from old bootstrap
-
-If you installed superpowers before native skill discovery, you need to:
-
-1. **Update the repo:**
-   ```bash
-   cd ~/.codex/superpowers && git pull
-   ```
-
-2. **Create the skills symlink** (step 2 above) — this is the new discovery mechanism.
-
-3. **Remove the old bootstrap block** from `~/.codex/AGENTS.md` — any block referencing `superpowers-codex bootstrap` is no longer needed.
-
-4. **Restart Codex.**
-
-## Verify
+터미널에서 한 번 실행합니다.
 
 ```bash
-ls -la ~/.agents/skills/superpowers
+codex plugin marketplace add LonerStayle/js-super
+codex plugin add js-super@js-super
 ```
 
-You should see a symlink (or junction on Windows) pointing to your superpowers skills directory.
+## 로컬 사본에서 설치
 
-## Updating
+위 GitHub 방식과 둘 중 하나만 선택합니다. 아직 배포 전인 변경을 시험할 때는
+`.agents/plugins/marketplace.json`이 있는 **깨끗한 로컬 사본**을 사용합니다.
+저장소 루트 전체가 설치 대상이므로 비밀 파일, 별도 워크트리, 가상환경이 있는 개발 폴더는 피하세요.
 
 ```bash
-cd ~/.codex/superpowers && git pull
+codex plugin marketplace add /absolute/path/to/js-super
+codex plugin add js-super@js-super
 ```
 
-Skills update instantly through the symlink.
+## 첫 실행
 
-## Uninstalling
+1. 작업할 프로젝트에서 새 Codex 세션을 엽니다. 병렬 실행이 필요하면 `codex --subagents`를 사용합니다.
+2. `/skills` 또는 `$`로 `js-super:brainstorm`과 `js-super:execute-plan`을 찾습니다.
+3. 일반 대화에서 자동으로 시작하려면 `/hooks`에서 **js-super@js-super → SessionStart**의 경로와 [실행 파일](../adapters/codex/session_start.py)을 검토합니다. 신뢰한 후 새 세션에서 적용됩니다. 신뢰하지 않아도 명시 호출은 가능합니다.
+4. 파일을 만들지 않고 시작 방법만 추천받으려면 아래 문장을 **Codex 대화창**에 입력합니다.
 
-```bash
-rm ~/.agents/skills/superpowers
+```text
+$js-super:brain-guide 할 일 목록에 반복 일정을 추가하고 싶어요
 ```
 
-Optionally delete the clone: `rm -rf ~/.codex/superpowers`.
+이전 설치 안내로 `~/.agents/skills/superpowers`를 연결했다면 원본 Superpowers가 함께 보일 수 있습니다.
+링크 대상과 사용 여부를 확인하세요. js-super 설치에 원본이나 별도 심볼릭 링크는 필요하지 않습니다.
+
+업데이트, 제거, 동작 차이는 [Codex 사용 가이드](../docs/README.codex.md)에 정리했습니다.

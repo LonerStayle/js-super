@@ -4,6 +4,8 @@ description: <slug>-implementation-plan.md를 task-by-task로 실행합니다. �
 
 # /execute-plan
 
+스크립트를 부를 때마다 같은 셸에서 `JS_SUPER_ROOT`에 이 명령이 속한 js-super 설치 폴더의 절대경로를 지정합니다. Codex에서는 진입 스킬이 가리킨 루트를 씁니다. Claude에서 경로가 안 보이면 `~/.claude/plugins/cache/` 아래 사용 중인 js-super 버전의 경로를 확인합니다. 작업 폴더는 대상 프로젝트로 유지합니다.
+
 이 슬래시는 plan 의 task 수를 세서 실행 모드 양자택일을 묻고 해당 skill 을 호출합니다.
 
 전제:
@@ -15,7 +17,7 @@ description: <slug>-implementation-plan.md를 task-by-task로 실행합니다. �
 실행 모드를 묻기 전에 이 프로젝트 언어의 뮤테이션 도구가 있는지 한 번 봅니다. 없으면 커밋 직전 검사에서 C7 뮤테이션이 매번 건너뛰어지는데, 그 안내는 코드를 다 쓴 뒤에야 나옵니다. 그래서 여기서 먼저 묻습니다. 이 확인은 아무것도 막지 않습니다 — 어느 답이든 실행 모드 질문으로 넘어갑니다.
 
 ```bash
-P=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/preflight.py" 2>/dev/null | sort -V | tail -1); [ -f "$P" ] || P=scripts/preflight.py; if [ -f "$P" ]; then python3 "$P" mutation-tools; else echo "PREFLIGHT_ABSENT"; fi
+P="${JS_SUPER_ROOT:+$JS_SUPER_ROOT/scripts/preflight.py}"; if [ -f "$P" ]; then python3 -I "$P" mutation-tools; else echo "PREFLIGHT_ABSENT"; fi
 ```
 
 `${CLAUDE_PLUGIN_ROOT}` 는 쓰지 않습니다 (슬래시 커맨드의 Bash 환경에서 채워지지 않습니다). 가상환경도 켜지 않습니다 — 스크립트가 검사 대상 프로젝트의 인터프리터를 스스로 찾습니다.
@@ -45,7 +47,7 @@ P=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/p
 기록은 같은 스크립트로 합니다 (Bash 호출 사이에 변수가 남지 않으므로 경로를 다시 찾습니다).
 
 ```bash
-P=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/preflight.py" 2>/dev/null | sort -V | tail -1); [ -f "$P" ] || P=scripts/preflight.py; python3 "$P" mutation-tools --record <언어>=<installed|install_failed|declined>
+P="${JS_SUPER_ROOT:+$JS_SUPER_ROOT/scripts/preflight.py}"; python3 -I "$P" mutation-tools --record <언어>=<installed|install_failed|declined>
 ```
 
 - `.code-gate.json` 은 건드리지 않습니다. 사람만 고치는 파일입니다. 기록은 `.js-super/mutation-tools.json` 에만 남습니다.
@@ -53,6 +55,8 @@ P=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/p
 - `/auto-execute-plan` 은 이 단계를 거치지 않습니다. 자동 흐름은 묻지 않습니다.
 
 ## 실행 모드 양자택일
+
+Codex에서는 현재 세션의 선택 도구로 묻고, 도구가 없으면 채팅으로 묻습니다. 답변을 기다린 뒤에만 실행합니다. `commit_policy`가 `single` 또는 `none`이거나 보조 에이전트를 쓸 수 없으면 제약을 알리고 인라인으로 진행할지 확인합니다.
 
 | 옵션 | skill | 권장 |
 |---|---|---|

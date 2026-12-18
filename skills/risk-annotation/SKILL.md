@@ -1,6 +1,6 @@
 ---
 name: risk-annotation
-description: Use during /execute-plan whenever code is created or modified, and during verifying-spec when surveying existing code. Applies a 3-item self-checklist to detect side-effect/breaking/race risks, then attaches standardized "# ⚠️ RISK(category): reason — by context" comments to risky lines and records the placement in change-history.
+description: "Use during /execute-plan whenever code is created or modified, and during verifying-spec when surveying existing code. Applies a 3-item self-checklist to detect side-effect/breaking/race risks, then attaches standardized \"# ⚠️ RISK(category): reason — by context\" comments to risky lines and records the placement in change-history."
 ---
 
 # Risk Annotation (Auto-Attach RISK Comments)

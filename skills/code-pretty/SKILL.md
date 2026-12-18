@@ -5,6 +5,8 @@ description: Use BEFORE verifying-spec and before user review, during the initia
 
 # Code Pretty (Pre-Review Code Block Formatting)
 
+Codex에서는 [Codex 실행 규칙](../using-superpowers/references/codex-tools.md)을 먼저 적용한다. 아래 Sonnet 지정은 Claude Code용이다. Codex는 모델 인자를 생략한다.
+
 This skill prettifies the "수정 후" code blocks inside a freshly written or rewritten implementation plan, just before user review.
 
 **Announce at start:** "I'm using the code-pretty skill to format `수정 후` code blocks in `<file>` before user review."
@@ -47,15 +49,10 @@ Do NOT use Opus (overkill) or Haiku (rephrasing risk).
 
 Before dispatching, run the deterministic helper:
 
+각 셸 호출에서 `JS_SUPER_ROOT`를 이 파일이 속한 js-super 설치 폴더의 절대경로로 지정한다. 대상 프로젝트에서 실행하며 가상환경을 바꾸지 않는다.
+
 ```bash
-source .venv/bin/activate && python -c "
-import sys
-from pathlib import Path
-from scripts.preflight import code_pretty_check
-result = code_pretty_check(Path('<TARGET>'))
-print(f'ok={result.ok} reason={result.reason} | {result.human_reason}')
-sys.exit(0 if result.ok else 1)
-" 2>&1
+python3 -I "${JS_SUPER_ROOT:?}/scripts/preflight.py" code-pretty "<TARGET>"
 ```
 
 **exit code 분기 (v1.1.15 user-gate)**:

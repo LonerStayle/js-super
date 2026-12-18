@@ -1,42 +1,30 @@
 {
-  "name": "superpowers",
+  "name": "js-super",
   "version": "4.3.0",
-  "description": "An agentic skills framework & software development methodology that works: planning, TDD, debugging, and collaboration workflows.",
+  "description": "요구사항과 기술 설계부터 구현 계획, 코드 검사, 변경이력까지 이어지는 개발 워크플로",
   "author": {
-    "name": "Jesse Vincent",
-    "email": "jesse@fsck.com",
-    "url": "https://github.com/obra"
+    "name": "이진섭",
+    "url": "https://github.com/LonerStayle"
   },
-  "homepage": "https://github.com/obra/superpowers",
-  "repository": "https://github.com/obra/superpowers",
+  "homepage": "https://github.com/LonerStayle/js-super",
+  "repository": "https://github.com/LonerStayle/js-super",
   "license": "MIT",
-  "keywords": [
-    "brainstorming",
-    "subagent-driven-development",
-    "skills",
-    "planning",
-    "tdd",
-    "debugging",
-    "code-review",
-    "workflow"
-  ],
-  "skills": "./skills/",
+  "keywords": ["planning", "skills", "code-review", "workflow", "codex"],
+  "skills": ["./skills/", "./adapters/codex/skills/"],
+  "commands": [],
+  "hooks": "./adapters/codex/hooks.json",
   "interface": {
-    "displayName": "Superpowers",
-    "shortDescription": "Planning, TDD, debugging, and delivery workflows for coding agents",
-    "longDescription": "Use Superpowers to guide agent work through brainstorming, implementation planning, test-driven development, systematic debugging, parallel execution, code review, and finish-the-branch workflows.",
-    "developerName": "Jesse Vincent",
+    "displayName": "js-super",
+    "shortDescription": "기획과 설계, 구현 계획, 독립 검증, 변경분 검사를 한 흐름으로 진행합니다.",
+    "longDescription": "단계별로 결정 사항을 확인하고 계획을 문서로 남깁니다. 인라인 또는 보조 에이전트로 구현하고 변경이력과 위험 주석을 기록합니다.",
+    "developerName": "이진섭",
     "category": "Coding",
-    "capabilities": [
-      "Interactive",
-      "Read",
-      "Write"
-    ],
+    "capabilities": ["Interactive", "Read", "Write"],
     "defaultPrompt": [
-      "I've got an idea for something I'd like to build.",
-      "Let's add a feature to this project."
+      "$js-super:brainstorm 할 일 목록에 반복 일정을 추가하고 싶어요.",
+      "$js-super:check-code --base HEAD"
     ],
-    "brandColor": "#F59E0B",
+    "brandColor": "#7C3AED",
     "composerIcon": "./assets/superpowers-small.svg",
     "logo": "./assets/app-icon.png",
     "screenshots": []

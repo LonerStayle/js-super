@@ -14,12 +14,13 @@
   <img alt="Upstream" src="https://img.shields.io/badge/upstream-superpowers-f97316?style=for-the-badge&labelColor=0d1117">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge&labelColor=0d1117">
   <img alt="Language" src="https://img.shields.io/badge/lang-한국어-3b82f6?style=for-the-badge&labelColor=0d1117">
+  <img alt="Codex" src="https://img.shields.io/badge/Codex-Plugin-10a37f?style=for-the-badge&labelColor=0d1117">
   <img alt="Claude Code" src="https://img.shields.io/badge/Claude%20Code-Plugin-a78bfa?style=for-the-badge&labelColor=0d1117">
 </p>
 
 <p>
-  <img alt="Commands" src="https://img.shields.io/badge/commands-36-06b6d4?style=flat-square&labelColor=0d1117">
-  <img alt="Skills" src="https://img.shields.io/badge/skills-26-06b6d4?style=flat-square&labelColor=0d1117">
+  <img alt="Commands" src="https://img.shields.io/badge/commands-37-06b6d4?style=flat-square&labelColor=0d1117">
+  <img alt="Skills" src="https://img.shields.io/badge/skills-27-06b6d4?style=flat-square&labelColor=0d1117">
   <img alt="Zero deps" src="https://img.shields.io/badge/dependencies-zero-22c55e?style=flat-square&labelColor=0d1117">
 </p>
 
@@ -100,6 +101,30 @@ flowchart LR
 ---
 
 ## 1 분이면 시작합니다
+
+### Codex
+
+터미널에서 설치합니다.
+
+```bash
+codex plugin marketplace add LonerStayle/js-super
+codex plugin add js-super@js-super
+```
+
+새 세션에서 `$`로 스킬을 찾아 한 단계씩 진행합니다. 일반 대화에서 자동으로 기획을 시작하려면 `/hooks`에서 js-super의 시작 훅을 검토하고 신뢰한 뒤 새 세션을 엽니다.
+
+```text
+$js-super:brainstorm 사용자 잔액 출금 기능
+$js-super:design-tech
+$js-super:write-plan
+$js-super:execute-plan
+```
+
+이 문서의 `/명령`은 Codex에서 `$js-super:명령`으로 사용합니다. 예를 들어 `$js-super:check-code --base HEAD`는 마지막 커밋 이후 변경을 검사합니다. 아래 그림의 모델 이름은 Claude Code 기준입니다. Codex 보조 에이전트는 세션 모델을 상속합니다.
+
+[로컬 설치와 첫 실행](.codex/INSTALL.md) · [Codex 동작 차이와 업데이트](docs/README.codex.md)
+
+### Claude Code
 
 **1. 설치** — Claude Code 안에서:
 
@@ -493,6 +518,8 @@ flowchart TD
 
 ## 슬래시 명령 목록
 
+Codex에서는 아래 각 명령을 `$js-super:이름`으로 입력하세요. [Codex 사용 가이드](docs/README.codex.md)
+
 > **v3.0.0 에서 이름이 바뀐 명령 4 개** — 커맨드 이름이 같은 이름의 스킬을 가려서
 > 스킬이 아예 호출되지 않던 문제가 있었습니다. 이름을 겹치지 않게 바꿔 해결했어요.
 > 옛 이름은 더 이상 없으니 새 이름으로 불러주세요.
@@ -532,6 +559,8 @@ flowchart TD
 
 | 명령 | 한 줄 설명 |
 |---|---|
+| `/andrej-init` | 프로젝트 루트에 CLAUDE.md 생성 |
+| `/update-claude-md` | CLAUDE.md의 경로와 파일명 등을 실제 프로젝트와 대조해 갱신 |
 | `/goodmorning` | 아침 브리핑 — 워크트리·세션 기록을 실행 시점에 수집해 위험 우선 보고 |
 | `/audit-risk` | 규모에 맞춰 AI 1~5 명이 보안·거버넌스 점검 → 마크다운 보고서 |
 | `/worktree <브랜치>` | 격리 작업 공간 + `.env*` + Claude 메모리 자동 |
@@ -752,11 +781,11 @@ flowchart LR
 </details>
 
 <details>
-<summary><b>전체 Skill 26 개</b></summary>
+<summary><b>공통 Skill 27 개</b></summary>
 
 <br/>
 
-**워크플로 코어 (4)** — brainstorming / tech-design / writing-plans / executing-plans
+**워크플로 코어 (5)** — brainstorming / tech-design / paired-spec-writing / writing-plans / executing-plans
 
 **자동 흐름 (4)** *(v1.1.17+)* — auto-brainstorming / auto-tech-design / auto-writing-plans / auto-executing-plans
 
@@ -786,10 +815,11 @@ flowchart LR
 
 ## 이 저장소를 고칠 때 (기여자용)
 
-스킬이나 `CLAUDE.md` 를 고쳤으면 검증 환경을 한 번 돌려주세요. 3초 걸립니다.
+스킬이나 `CLAUDE.md` 를 고쳤으면 검증 환경을 한 번 돌려주세요. 명령을 수정하면 [Codex 진입 파일도 갱신](docs/README.codex.md#기여자-검증)합니다.
 
 ```bash
 .venv/bin/python evals/run.py
+.venv/bin/python -m pytest -q tests/codex
 ```
 
 `.venv` 가 없으면 `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements-dev.txt` 를 한 번만 하면 됩니다. 자세한 사용법은 [`evals/README.md`](evals/README.md) 에 있습니다.
@@ -802,7 +832,9 @@ flowchart LR
 
 | 용도 | 필요한 것 |
 |---|---|
-| Hook 처리 | `jq` 또는 `python3` (둘 중 하나) |
+| Codex | `codex plugin` 지원 CLI (0.179.0 검증) |
+| 공통 검사 스크립트와 Codex 시작 훅 | Python 3.10 이상, Git |
+| Claude Code 훅 처리 | `jq` 또는 `python3` (둘 중 하나) |
 | Claude Code | 최신 버전 권장 |
 
 > js-super 자체는 **외부 의존성 0**. 아래 검사 도구는 없어도 됩니다 — 없으면 그 항목만 건너뛰고 결과 표에 "건너뜀" 과 설치 명령이 적힙니다. 통과로 읽히지 않습니다.
@@ -908,6 +940,6 @@ og-* 흐름은 변경이력 / 위험 주석 / 검증 게이트가 **안 따라�
 
 <br/>
 
-<sub>프로덕션 Claude Code 워크플로우를 위해</sub>
+<sub>Codex와 Claude Code에서 쓰는 개발 워크플로</sub>
 
 </div>

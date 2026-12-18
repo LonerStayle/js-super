@@ -5,6 +5,8 @@ disable-model-invocation: true
 
 # /epic — 큰 작업 관리
 
+스크립트를 부를 때마다 같은 셸에서 `JS_SUPER_ROOT`에 이 명령이 속한 js-super 설치 폴더의 절대경로를 지정합니다. Codex에서는 진입 스킬이 가리킨 루트를 씁니다. Claude에서 경로가 안 보이면 `~/.claude/plugins/cache/` 아래 사용 중인 js-super 버전의 경로를 확인합니다. 작업 폴더는 대상 프로젝트로 유지합니다.
+
 한 번의 브레인스토밍으로 감당이 안 되는 일을 "큰 작업" 이라 부릅니다. 큰 작업 하나가
 여러 번의 브레인스토밍으로 쪼개지고, 브레인스토밍 하나가 피처 폴더 하나를 만듭니다.
 
@@ -116,7 +118,7 @@ disable-model-invocation: true
 `scripts/epic_scan.py` 를 실행해 결과를 표로 보여줍니다.
 
 ```bash
-python3 scripts/epic_scan.py docs
+python3 -I "${JS_SUPER_ROOT:?}/scripts/epic_scan.py" docs
 ```
 
 진행 중인 큰 작업이 없으면 그 사실만 한 줄로 알리고 끝냅니다. 여럿이면 가장 최근에

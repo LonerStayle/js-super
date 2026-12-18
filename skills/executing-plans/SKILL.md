@@ -1,10 +1,12 @@
 ---
 name: executing-plans
-description: Use when you have a written implementation plan (<slug>-implementation-plan.md) to execute end-to-end in a separate session — runs through the last task without per-task confirmation, stopping only for critical cases. js-superpowers extension — picks git-fast mode (default, uses `git diff HEAD` against working tree pre-commit for before/after extraction so per-edit Read snapshot is skipped; commits code only per task, with a single end-of-run `[log] all tasks` commit for the plan footer) or memory-fallback mode (when no git or commits forbidden). Per-edit: risk-annotation 3-checklist + RISK comments. Change-history: git-fast batches ALL tasks into ONE end-of-run consolidated [코드-수정] entry; memory-fallback writes one consolidated entry per task — either way drastically reducing 구현계획서.md Read/Edit cost.
+description: "Use when you have a written implementation plan (<slug>-implementation-plan.md) to execute end-to-end in a separate session — runs through the last task without per-task confirmation, stopping only for critical cases. js-superpowers extension — picks git-fast mode (default, uses `git diff HEAD` against working tree pre-commit for before/after extraction so per-edit Read snapshot is skipped; commits code only per task, with a single end-of-run `[log] all tasks` commit for the plan footer) or memory-fallback mode (when no git or commits forbidden). Per-edit: risk-annotation 3-checklist + RISK comments. Change-history: git-fast batches ALL tasks into ONE end-of-run consolidated [코드-수정] entry; memory-fallback writes one consolidated entry per task — either way drastically reducing 구현계획서.md Read/Edit cost."
 user-invocable: false
 ---
 
 # Executing Plans
+
+Codex에서는 [Codex 실행 규칙](../using-superpowers/references/codex-tools.md)을 먼저 적용한다. 일반 실행 요청으로 바로 들어왔다면 먼저 [실행 명령](../../commands/execute-plan.md)의 사전 검사와 모드 선택을 거친다. 이미 인라인을 선택했다면 다시 묻지 않는다.
 
 ## Overview
 
@@ -64,15 +66,10 @@ At task start (ONCE per `/execute-plan` run), run the mode check:
 
 1. **Run mode-check helper (v1.1.14+ deterministic)**:
 
+각 셸 호출에서 `JS_SUPER_ROOT`를 이 파일이 속한 js-super 설치 폴더의 절대경로로 지정한다. 대상 프로젝트에서 실행하며 가상환경을 바꾸지 않는다.
+
 ```bash
-source .venv/bin/activate && python -c "
-import sys
-from pathlib import Path
-from scripts.preflight import execute_plan_mode_check
-result = execute_plan_mode_check(Path('<PLAN_PATH>'))
-print(f'ok={result.ok} reason={result.reason} | {result.human_reason}')
-sys.exit(0 if result.ok else 1)
-"
+python3 -I "${JS_SUPER_ROOT:?}/scripts/preflight.py" execute-plan "<PLAN_PATH>"
 ```
 
 이 helper 가 plan frontmatter 의 `commit_policy` 를 deterministic 으로 읽어 반환.
@@ -149,7 +146,7 @@ NEVER skip logging. In git-fast mode, **strict ordering is mandatory**: per task
 task 의 테스트가 모두 통과한 뒤, 그 task 를 commit 하기 **직전**에 1회 실행한다. 두 모드 공통이다.
 
 ```bash
-G=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/code_gate.py" 2>/dev/null | sort -V | tail -1); [ -f "$G" ] || G=scripts/code_gate.py; if [ -f "$G" ]; then python3 "$G" --base HEAD; else echo "GATE_ABSENT"; fi
+G="${JS_SUPER_ROOT:+$JS_SUPER_ROOT/scripts/code_gate.py}"; if [ -f "$G" ]; then python3 -I "$G" --base HEAD; else echo "GATE_ABSENT"; fi
 ```
 
 - 가상환경을 켜지 않는다. 게이트가 검사 대상 프로젝트의 가상환경을 스스로 찾기 때문이다 (`resolve_python`: `VIRTUAL_ENV` → `.venv` → `venv` → 현재 인터프리터 순). 여기서 js-super 의 가상환경을 켜면 `VIRTUAL_ENV` 가 1순위로 잡혀 **대상 프로젝트가 아닌 인터프리터**로 재게 된다. "도구가 없을 테니 켜자" 는 반대 방향이다.

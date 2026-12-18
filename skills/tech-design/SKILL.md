@@ -6,6 +6,8 @@ user-invocable: false
 
 # Designing Direction → <slug>-tech-design.md (Technical Spec)
 
+Codex에서는 [Codex 실행 규칙](../using-superpowers/references/codex-tools.md)을 먼저 적용한다. 선택 도구가 없으면 같은 질문을 대화로 하고 답을 기다린다.
+
 ## 사용자 질문 룰 (v2.0.3+) — 항상 AskUserQuestion
 
 이 skill 흐름 안에서 사용자에게 질문할 일이 생기면 **반드시** `AskUserQuestion`

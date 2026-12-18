@@ -1,0 +1,4 @@
+interface:
+  display_name: "js-super:update-claude-md"
+policy:
+  allow_implicit_invocation: false

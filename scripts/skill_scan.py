@@ -1,6 +1,6 @@
 """js-super skill 홈 전체 스캔 helper.
 
-`/list-skills` 커맨드가 호출한다. 홈 디렉터리 아래의 `.claude/skills/` 를 찾아
+`/list-skills` 커맨드가 호출한다. 홈 아래의 Claude 또는 Codex 스킬 폴더를 찾아
 출처 표식(`.js-super-skill.json`)이 있는 skill 만 세 그룹(현재 프로젝트 / 글로벌 /
 다른 프로젝트)으로 분류해 JSON 으로 출력한다. 읽기 전용 — 어떤 파일도 쓰지 않는다.
 
@@ -20,6 +20,7 @@ import re
 import sys
 from pathlib import Path
 
+PLATFORMS = {"claude": ".claude", "codex": ".agents"}
 MARKER_NAME = ".js-super-skill.json"
 # 14자리 = YYYYMMDDHHMMSS (/remove-skill 의 safe-rename 타임스탬프 형식)
 REMOVED_RE = re.compile(r"\.removed-\d{14}$")
@@ -130,7 +131,7 @@ def _is_real_dir(path: Path) -> bool:
 
 
 def collect_skills(skills_root: Path) -> list:
-    """한 `.claude/skills/` 아래에서 출처 표식 있는 skill 항목만 모은다."""
+    """한 스킬 폴더 아래에서 출처 표식 있는 skill 항목만 모은다."""
     entries = []
     try:
         children = sorted(skills_root.iterdir(), key=lambda p: p.name)
@@ -156,12 +157,12 @@ def collect_skills(skills_root: Path) -> list:
     return entries
 
 
-def _skills_dir(root: Path) -> Path:
-    return root / ".claude" / "skills"
+def _skills_dir(root: Path, platform: str) -> Path:
+    return root / PLATFORMS[platform] / "skills"
 
 
-def find_current_project(cwd: Path, home: Path):
-    """cwd 에서 위로 올라가며 `.claude/skills` 를 가진 첫 디렉터리.
+def find_current_project(cwd: Path, home: Path, platform: str = "claude"):
+    """cwd 에서 위로 올라가며 해당 플랫폼의 스킬 폴더를 가진 첫 디렉터리.
 
     홈 자체와 홈의 조상은 후보에서 뺀다. 홈의 것은 글로벌 스코프이고, 홈보다
     위쪽은 스캔 범위 밖이라 그곳을 '현재 프로젝트'로 부르면 틀린 안내가 된다.
@@ -170,23 +171,23 @@ def find_current_project(cwd: Path, home: Path):
     for cand in [cwd, *cwd.parents]:
         if cand in blocked:
             return None
-        if _is_real_dir(_skills_dir(cand)):
+        if _is_real_dir(_skills_dir(cand, platform)):
             return cand
     return None
 
 
-def scan_home_projects(home: Path) -> list:
-    """홈 아래 프로젝트 루트(`.claude/skills` 보유) 목록.
+def scan_home_projects(home: Path, platform: str = "claude") -> list:
+    """홈 아래 프로젝트 루트(해당 플랫폼 스킬 폴더 보유) 목록.
 
-    숨김 디렉터리와 프루닝 목록은 내려가지 않는다. `.claude` 는 프루닝 전에
+    숨김 디렉터리와 프루닝 목록은 내려가지 않는다. 플랫폼 폴더는 프루닝 전에
     매치한다 (숨김이지만 찾는 대상). 접근 오류는 os.walk 기본 동작으로 무시된다.
     """
     roots = []
     for dirpath, dirnames, _filenames in os.walk(home, topdown=True, followlinks=False):
         current = Path(dirpath)
-        # 홈 자체의 `.claude` 는 글로벌 스코프라 프로젝트로 치지 않는다
-        if ".claude" in dirnames and current != home:
-            if _is_real_dir(_skills_dir(current)):
+        # 홈 자체의 폴더는 글로벌 스코프라 프로젝트로 치지 않는다
+        if PLATFORMS[platform] in dirnames and current != home:
+            if _is_real_dir(_skills_dir(current, platform)):
                 roots.append(current)
         pruned = PRUNE_ANYWHERE | (PRUNE_AT_HOME_TOP if current == home else set())
         dirnames[:] = [
@@ -196,18 +197,18 @@ def scan_home_projects(home: Path) -> list:
     return roots
 
 
-def scan(home: Path, cwd: Path) -> dict:
+def scan(home: Path, cwd: Path, platform: str = "claude") -> dict:
     """세 그룹(current_project / global / other_projects) 분류 결과."""
     home = home.resolve()
     cwd = cwd.resolve()
-    current_root = find_current_project(cwd, home)
-    global_root = _skills_dir(home)
+    current_root = find_current_project(cwd, home, platform)
+    global_root = _skills_dir(home, platform)
 
     others = []
-    for root in scan_home_projects(home):
+    for root in scan_home_projects(home, platform):
         if current_root is not None and root.resolve() == current_root:
             continue
-        skills = collect_skills(_skills_dir(root))
+        skills = collect_skills(_skills_dir(root, platform))
         if not skills:
             # 표식 있는 skill 이 하나도 없는 프로젝트는 목록에 내지 않는다 (노이즈 방지)
             continue
@@ -217,7 +218,7 @@ def scan(home: Path, cwd: Path) -> dict:
     return {
         "current_project": {
             "root": str(current_root) if current_root else None,
-            "skills": collect_skills(_skills_dir(current_root)) if current_root else [],
+            "skills": collect_skills(_skills_dir(current_root, platform)) if current_root else [],
         },
         "global": {
             "root": str(global_root),
@@ -231,9 +232,10 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="js-super skill 홈 전체 스캔 (읽기 전용)")
     parser.add_argument("--home", type=Path, default=Path.home())
     parser.add_argument("--cwd", type=Path, default=Path.cwd())
+    parser.add_argument("--platform", choices=PLATFORMS, default="claude")
     args = parser.parse_args(argv)
     try:
-        payload = scan(args.home, args.cwd)
+        payload = scan(args.home, args.cwd, args.platform)
     except Exception as exc:  # noqa: BLE001 — 트레이스백 대신 JSON 오류로 알린다
         payload = {
             "current_project": {"root": None, "skills": []},

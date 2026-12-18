@@ -12,6 +12,7 @@ document set (index + sub-documents) resolved by resolve_documents().
 """
 from __future__ import annotations
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
@@ -313,3 +314,30 @@ def verify_documents_byte_equal(index_path: Path, repo_root: Path) -> list:
     for path in resolve_documents(index_path).all_paths:
         mismatches.extend(verify_plan_block_byte_equal(path, repo_root))
     return mismatches
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 1:
+        print("사용법: plan_guard.py PLAN", file=sys.stderr)
+        return 2
+    index = Path(argv[0])
+    try:
+        violations = check_plan(index)
+        mismatches = verify_documents_byte_equal(index, Path.cwd())
+    except (OSError, UnicodeError) as error:
+        print(error, file=sys.stderr)
+        return 2
+    for v in violations:
+        print(f"{v.code} — {v.human_reason} ({v.doc_path})")
+    for m in mismatches:
+        print(f"G6 — {m.reason} ({m.file_path})")
+    if violations or mismatches:
+        return 1
+    print("plan_guard ✅ 코드 블록 / 구조 / byte-equal 모두 통과")
+    return 0
+
+
+if __name__ == "__main__":
+    if not __package__:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.exit(main(sys.argv[1:]))

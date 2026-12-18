@@ -1,100 +1,32 @@
-# Codex Tool Mapping
+# js-super를 Codex에서 실행하기
 
-Skills use Claude Code tool names. When you encounter these in a skill, use your platform equivalent:
+이 규칙은 js-super 명령과 공통 스킬의 Claude Code 전용 동작을 Codex에 맞춘다.
+시스템·개발자 지침, 사용자 범위, 실제 도구 권한을 지킨다. 설치나 스킬 호출로 권한이 늘지 않는다.
 
-| Skill references | Codex equivalent |
-|-----------------|------------------|
-| `Task` tool (dispatch subagent) | `spawn_agent` (see [Named agent dispatch](#named-agent-dispatch)) |
-| Multiple `Task` calls (parallel) | Multiple `spawn_agent` calls |
-| Task returns result | `wait` |
-| Task completes automatically | `close_agent` to free slot |
-| `TodoWrite` (task tracking) | `update_plan` |
-| `Skill` tool (invoke a skill) | Skills load natively — just follow the instructions |
-| `Read`, `Write`, `Edit` (files) | Use your native file tools |
-| `Bash` (run commands) | Use your native shell tools |
+## 경로와 호출
 
-## Subagent dispatch requires multi-agent support
+- 이 파일의 실제 경로에서 `skills/using-superpowers/references/codex-tools.md`를 뺀 디렉터리가 플러그인 루트다. `r0` 같은 별칭은 먼저 스킬 목록의 경로로 풀어 쓴다.
+- 매 셸 호출에서 `JS_SUPER_ROOT`를 그 절대경로로 직접 지정하고 따옴표로 감싼다. 훅 환경변수, 이전 셸의 변수, 다른 버전 캐시에 의존하지 않는다. 작업 디렉터리는 대상 프로젝트에 둔다. `scripts/`의 js-super 도우미와 `agents/`, `commands/`, `skills/`는 설치본에서 읽는다. 대상 파일·Git·테스트·문서·버퍼는 프로젝트 기준이다.
+- 자동 흐름이나 문서 정리에서 `find_latest_slug`는 `python3 -I "$JS_SUPER_ROOT/scripts/auto_flow.py" latest`로 조회한다. 후보가 없으면 종료 코드 1이다. `parse_interrupt`는 같은 파일의 `interrupt`에 사용자 응답을 표준 입력으로 넘기고 결과가 `stop`이면 진행하지 않는다.
+- `/이름`은 Codex에서 `$js-super:이름`이다. 다음 단계 안내도 이 표기로 바꾼다. 명령은 `commands/이름.md`, Skill 호출은 설치본의 `skills/스킬명/SKILL.md`를 읽고 절차를 수행한다. 스킬 내부 상대 참조는 그 스킬 디렉터리 기준이다. 이미 연 명령을 다시 호출하지 않는다.
+- `$ARGUMENTS`에는 사용자가 준 인자와 옵션만 사용한다. 셸에는 개별 인자로 안전하게 인용한다. 일반 계획 실행은 `commands/execute-plan.md`의 도구 확인과 모드 선택부터 한다. 사전 선택 없이 인라인이나 병렬 실행으로 건너뛰지 않는다. 명시한 자동 흐름 안에서만 자동 승인 규칙을 적용한다.
 
-Add to your Codex config (`~/.codex/config.toml`):
+## 질문과 도구
 
-```toml
-[features]
-multi_agent = true
-```
+- `AskUserQuestion`은 이 세션에서 쓸 수 있는 선택 도구(`request_user_input`, `request_user_input_async` 등)로 바꾼다. 도구가 없거나 필요한 형식을 지원하지 않으면 동일한 선택지와 효과를 대화로 묻는다. 복수 선택은 번호 여러 개로 답할 수 있게 한다. `--no-ask`는 대화로 묻는 옵션이다.
+- 응답이 오기 전에는 해당 결정에 의존하는 단계를 실행하지 않는다. 무응답, 추천값, 도구 실패를 동의로 쓰지 않는다. 자유 서술과 강의 대화는 채팅으로 받는다. Claude 전용 알림을 약속하지 않는다.
+- `TaskCreate/TaskUpdate/TodoWrite`는 가능한 경우 `update_plan`, 없으면 짧은 진행 보고로 대체한다. 사용자의 언어를 따른다. Read/Write/Edit/Bash는 현재 파일·패치·셸 도구를 쓴다. 오래 걸리는 검사는 종료 상태까지 기다린다.
 
-This enables `spawn_agent`, `wait`, and `close_agent` for skills like `dispatching-parallel-agents` and `subagent-driven-development`.
+## 에이전트
 
-## Named agent dispatch
+- `Agent/Task`는 허용되고 제공될 때만 `spawn_agent`를 쓴다. 역할 파일이나 해당 단계의 프롬프트를 읽고 값을 채워 전달한다. 예를 들어 코드 리뷰에는 `agents/code-reviewer.md`를 쓴다. 구현자에게 도우미를 쓸 설치 루트도 전달한다. 파일이 겹치지 않는 작업만 가용 슬롯 수만큼 병렬 실행하고, 실제 대기 도구로 결과를 모은다. 종료 도구는 제공되는 경우만 쓴다.
+- 계획서의 `sonnet`·`opus`는 기존 문서 호환용 난이도 표기다. Codex 호출에는 Claude 모델명이나 임의의 모델을 넘기지 않는다. 기본은 세션 모델 상속이다. 검증자에게는 항상 모델 인자를 생략한다. 난이도와 무관하게 원본 일치, 테스트, 검증, 충돌 처리를 지킨다.
+- 독립 검증자 및 새 문맥이 필요한 구현·리뷰 단계는 부모 대화를 물려주지 않는다. 지원하면 `fork_turns="none"`을 명시한다. 지원하지 않으면 새 문맥임을 보장하는 기능만 쓴다. 검증에 필요한 자료는 해당 프롬프트의 허용 목록을 따른다.
+- 병렬·격리 실행이 불가능하면 수행한 것으로 보고하지 않는다. 실행 모드 선택에서는 제약을 알리고 인라인 진행 의사를 확인한다. 필수 독립 검증을 생략하려면 사용자의 명시적 `--no-clean-verify`가 필요하다. 자동 실행에서 필수 기능이 없으면 해당 단계를 중단하고 이유를 보고한다.
 
-Claude Code skills reference named agent types like `js-super:code-reviewer`.
-Codex does not have a named agent registry — `spawn_agent` creates generic agents
-from built-in roles (`default`, `explorer`, `worker`).
+## 환경별 차이
 
-When a skill says to dispatch a named agent type:
-
-1. Find the agent's prompt file (e.g., `agents/code-reviewer.md` or the skill's
-   local prompt template like `code-quality-reviewer-prompt.md`)
-2. Read the prompt content
-3. Fill any template placeholders (`{BASE_SHA}`, `{WHAT_WAS_IMPLEMENTED}`, etc.)
-4. Spawn a `worker` agent with the filled content as the `message`
-
-| Skill instruction | Codex equivalent |
-|-------------------|------------------|
-| `Task tool (js-super:code-reviewer)` | `spawn_agent(agent_type="worker", message=...)` with `code-reviewer.md` content |
-| `Task tool (general-purpose)` with inline prompt | `spawn_agent(message=...)` with the same prompt |
-
-### Message framing
-
-The `message` parameter is user-level input, not a system prompt. Structure it
-for maximum instruction adherence:
-
-```
-Your task is to perform the following. Follow the instructions below exactly.
-
-<agent-instructions>
-[filled prompt content from the agent's .md file]
-</agent-instructions>
-
-Execute this now. Output ONLY the structured response following the format
-specified in the instructions above.
-```
-
-- Use task-delegation framing ("Your task is...") rather than persona framing ("You are...")
-- Wrap instructions in XML tags — the model treats tagged blocks as authoritative
-- End with an explicit execution directive to prevent summarization of the instructions
-
-### When this workaround can be removed
-
-This approach compensates for Codex's plugin system not yet supporting an `agents`
-field in `plugin.json`. When `RawPluginManifest` gains an `agents` field, the
-plugin can symlink to `agents/` (mirroring the existing `skills/` symlink) and
-skills can dispatch named agent types directly.
-
-## Environment Detection
-
-Skills that create worktrees or finish branches should detect their
-environment with read-only git commands before proceeding:
-
-```bash
-GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
-GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
-BRANCH=$(git branch --show-current)
-```
-
-- `GIT_DIR != GIT_COMMON` → already in a linked worktree (skip creation)
-- `BRANCH` empty → detached HEAD (cannot branch/push/PR from sandbox)
-
-See `setting-up-worktrees` Step 0 and `finishing-a-development-branch`
-Step 1 for how each skill uses these signals.
-
-## Codex App Finishing
-
-When the sandbox blocks branch/push operations (detached HEAD in an
-externally managed worktree), the agent commits all work and informs
-the user to use the App's native controls:
-
-- **"Create branch"** — names the branch, then commit/push/PR via App UI
-- **"Hand off to local"** — transfers work to the user's local checkout
-
-The agent can still run tests, stage files, and output suggested branch
-names, commit messages, and PR descriptions for the user to copy.
+- 워크트리는 Git의 실제 브랜치, 부모 기록과 작업 트리를 확인한다. Claude 메모리 심링크는 만들거나 완료로 보고하지 않는다. 분리된 HEAD에서는 부모를 추측하지 않는다. 별도 세션으로 메시지를 보낼 수 없으면 에픽의 인수인계 생략 절차를 쓴다. 현재 대화의 하위 에이전트 목록은 다른 세션의 목록이 아니다.
+- `goodmorning`은 해당 프로젝트의 Git, 문서 및 접근이 허용된 세션 자료만 사용한다. Claude 개인 기록을 탐색하지 않는다. 읽지 못한 자료를 밝힌다.
+- `new-skill`, `list-skills`, `remove-skill`은 프로젝트 또는 홈의 `.agents/skills`만 사용한다. 목록에는 `--platform codex`를 준다. 출처 표식, 범위, 미리보기 및 덮어쓰기 보호를 지킨다. 심링크를 따라 쓰거나 삭제하지 않는다. 기본 제거는 같은 범위의 `.agents/removed-skills/이름.removed-시각`으로 옮긴다. 충돌 시 멈추고 실제 복구 경로를 안내한다. 새 세션에서 `$이름`으로 확인한다.
+- `andrej-init`과 `update-claude-md` 대상은 여전히 CLAUDE.md다. AGENTS.md를 대신 수정하지 않는다. 두 파일이 연결돼 있으면 영향 범위를 먼저 알리고 확인한다. `understand` 엔진의 자체 경로와 버전 검사는 유지한다.

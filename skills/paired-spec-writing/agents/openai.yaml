@@ -1,0 +1,4 @@
+interface:
+  display_name: "js-super:paired-spec-writing"
+policy:
+  allow_implicit_invocation: false

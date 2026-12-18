@@ -1,0 +1,4 @@
+interface:
+  display_name: "js-super:tech-teach-me"
+policy:
+  allow_implicit_invocation: false

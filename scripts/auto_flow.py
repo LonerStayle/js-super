@@ -45,3 +45,18 @@ def find_latest_slug(features_dir: Path) -> Optional[str]:
         return None
     candidates.sort(reverse=True)
     return candidates[0][1]
+
+
+if __name__ == "__main__":
+    import sys
+
+    if sys.argv[1:] == ["latest"]:
+        slug = find_latest_slug(Path("docs/features"))
+        if slug is None:
+            sys.exit(1)
+        print(slug)
+    elif sys.argv[1:] == ["interrupt"]:
+        print("stop" if parse_interrupt(sys.stdin.read()) else "continue")
+    else:
+        print("사용법: python3 auto_flow.py latest | interrupt < 입력", file=sys.stderr)
+        sys.exit(2)

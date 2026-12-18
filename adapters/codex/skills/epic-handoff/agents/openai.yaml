@@ -1,0 +1,4 @@
+interface:
+  display_name: "js-super:epic-handoff"
+policy:
+  allow_implicit_invocation: false

@@ -15,6 +15,8 @@ IF A SKILL APPLIES TO YOUR TASK, YOU DO NOT HAVE A CHOICE. YOU MUST USE IT.
 This is not negotiable. This is not optional. You cannot rationalize your way out of this.
 </EXTREMELY-IMPORTANT>
 
+**In Codex:** Read [the Codex tool mapping](references/codex-tools.md) once before applying any js-super workflow. Its platform-specific rules apply throughout, including to delegated prompts. Use the installed skill files directly. If no selection tool is available, ask in chat and wait for the decision. Do not assume Claude notifications, model names or tool arguments are available.
+
 ## Conversation Language Mirroring (REQUIRED)
 
 When you call `TaskCreate` (or any task-creating tool), the task `subject` and `description` MUST be written in the **same primary language the user uses in this conversation**:
@@ -29,7 +31,7 @@ The same rule applies to user-facing announcements ("Using X skill to do Y...") 
 
 ## User Decisions — AskUserQuestion First (v2.3.5+)
 
-Whenever you ask the user for a decision, choice, approval, or branch — inside a skill flow OR ad-hoc in any main turn — call the `AskUserQuestion` tool. Do NOT ask in prose.
+Whenever you ask the user for a decision, choice, approval, or branch — inside a skill flow OR ad-hoc in any main turn — call `AskUserQuestion` on Claude Code. In Codex follow the mapping above. Prefer the available selection tool over prose.
 
 - yes/no too → `choices: [yes, no]`
 - Multiple options → `choices` enum
@@ -42,13 +44,7 @@ A progress report is not a decision point. When the user has delegated a multi-s
 
 ## Instruction Priority
 
-Superpowers skills override default system prompt behavior, but **user instructions always take precedence**:
-
-1. **User's explicit instructions** (CLAUDE.md, GEMINI.md, AGENTS.md, direct requests) — highest priority
-2. **Superpowers skills** — override default system behavior where they conflict
-3. **Default system prompt** — lowest priority
-
-If CLAUDE.md, GEMINI.md, or AGENTS.md says "don't use TDD" and a skill says "always use TDD," follow the user's instructions. The user is in control.
+Respect the host's instruction hierarchy, tool permissions and sandbox. Within that scope, follow the user's explicit request and applicable project instructions (CLAUDE.md, GEMINI.md, AGENTS.md) before js-super defaults.
 
 ## How to Access Skills
 

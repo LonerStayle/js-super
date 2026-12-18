@@ -6,6 +6,8 @@ user-invocable: false
 
 # Writing Plans → <slug>-implementation-plan.md
 
+Codex에서는 [Codex 실행 규칙](../using-superpowers/references/codex-tools.md)을 먼저 적용한다. 계획서의 모델 표기는 유지하되 보조 에이전트는 세션 모델을 상속한다.
+
 ## 사용자 질문 룰 (v2.0.3+) — 항상 AskUserQuestion
 
 이 skill 흐름 안에서 사용자에게 질문할 일이 생기면 **반드시** `AskUserQuestion`
@@ -411,26 +413,13 @@ After all tasks are written and self-review checks pass, run the guard. It
 covers code presence (G1), elision markers (G2), split structure (G3~G5),
 and byte-equality across the whole document set (G6):
 
+각 셸 호출에서 `JS_SUPER_ROOT`를 이 파일이 속한 js-super 설치 폴더의 절대경로로 지정한다. 대상 프로젝트에서 실행하며 가상환경을 바꾸지 않는다.
+
 ```bash
-source .venv/bin/activate && python -c "
-import sys
-from pathlib import Path
-from scripts.plan_guard import check_plan, verify_documents_byte_equal
-index = Path('docs/features/<date>-<slug>/<slug>-implementation-plan.md')
-violations = check_plan(index)
-mismatches = verify_documents_byte_equal(index, Path('.'))
-for v in violations:
-    print(f'{v.code} — {v.human_reason}')
-    print(f'  문서: {v.doc_path}')
-for m in mismatches:
-    print(f'G6 — {m.reason}')
-    print(f'  파일: {m.file_path}')
-if violations or mismatches:
-    sys.exit(1)
-print('plan_guard ✅ 코드 블록 / 구조 / byte-equal 모두 통과')
-sys.exit(0)
-" 2>&1
+python3 -I "${JS_SUPER_ROOT:?}/scripts/plan_guard.py" "<PLAN_PATH>"
 ```
+
+Exit 2 means the guard could not run. Report the error and resolve it before continuing.
 
 If exit 1:
 - The violation list is shown to the user.

@@ -47,13 +47,13 @@ user-invocable: false
 
 ## 규칙 원본 경로
 
-이 스킬은 불릴 때 자기 폴더 경로 (Base directory) 를 받는다. 기존 두 스킬 본문의 절대 경로는 그 한 단계 위에서 만든다.
+이 파일이 설치된 `skills/paired-spec-writing/`에서 두 단계 위가 플러그인 루트다. 아래 경로는 모두 그 루트를 기준으로 읽는다. Codex에서는 `skills/using-superpowers/references/codex-tools.md`를 먼저 적용하고 독립 검증자 셋 모두 새 문맥으로 부른다. `fork_turns`가 제공되면 각각 `"none"`을 지정한다.
 
 | 이름 | 경로 |
 |---|---|
-| 요구사항 규칙 | `<Base directory>/../brainstorming/SKILL.md` |
-| 기술설계 규칙 | `<Base directory>/../tech-design/SKILL.md` |
-| 단독 검증자 지시문 | `<Base directory>/../verifying-spec/clean-solo-prompt.md` |
+| 요구사항 규칙 | `skills/brainstorming/SKILL.md` |
+| 기술설계 규칙 | `skills/tech-design/SKILL.md` |
+| 단독 검증자 지시문 | `skills/verifying-spec/clean-solo-prompt.md` |
 
 메인이 규칙 원본에서 읽는 섹션은 아래와 같다. 결합 승인과 깊이 선택 게이트는 원본에서 읽지 않고 이 스킬 10 · 12 단계에 옮겨 두었다.
 

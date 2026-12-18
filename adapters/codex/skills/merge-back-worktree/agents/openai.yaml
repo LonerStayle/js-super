@@ -1,0 +1,4 @@
+interface:
+  display_name: "js-super:merge-back-worktree"
+policy:
+  allow_implicit_invocation: false

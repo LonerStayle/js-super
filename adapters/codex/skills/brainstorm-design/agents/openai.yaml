@@ -1,0 +1,4 @@
+interface:
+  display_name: "js-super:brainstorm-design"
+policy:
+  allow_implicit_invocation: false

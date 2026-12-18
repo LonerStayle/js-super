@@ -141,6 +141,14 @@ Before proposing changes to skill design, workflow philosophy, or architecture, 
 
 ---
 
+## Codex와 Claude Code 공통 배포
+
+- 명령 원본은 `commands/*.md`에 둔다. 변경한 뒤 `.venv/bin/python adapters/codex/generate.py`로 Codex 진입 스킬과 명시 호출 정책을 동기화한다. 두 스킬 경로를 등록하고 명령 자동 변환은 끈다. Claude용 `skills/` 아래에는 동명 명령을 만들지 않는다.
+- Codex는 `.agents/plugins/marketplace.json`과 `.codex-plugin/plugin.json`에서 설치한다. 시작 훅은 `adapters/codex/`에 있다. 신뢰 전에도 명시 호출이 되도록 각 진입점에서 `skills/using-superpowers/references/codex-tools.md`를 읽는다.
+- 아래 Claude 전용 도구와 모델 규칙은 Codex에서 대응표를 따른다. 계획의 모델 힌트는 보존하고, 독립 검증자는 부모 대화 없이 시작한다. 개인 스킬은 Codex에서 `.agents/skills`를 쓴다.
+- 프로젝트 경로와 설치 경로를 분리한다. `JS_SUPER_ROOT`는 호출마다 실제 설치 경로를 지정한다. `preflight.py`의 세 검사와 `plan_guard.py`는 CLI로 실행한다. 새 변경이력 버퍼는 JSON 형식의 YAML을 쓰며 이전 YAML은 읽기 호환을 유지한다.
+- 회귀 검사는 `.venv/bin/python -m pytest -q tests/codex scripts/tests/test_plugin_runtime.py`. 자세한 내용은 `docs/README.codex.md`를 참조한다.
+
 ## writing-plans `**Model**:` 필드 ↔ js-super-sub-driven 결합
 
 `writing-plans` 의 task block 신규 `**Model**:` 필드 (v1.1.14+) 는 `js-super-sub-driven` 의 implementer dispatch model 결정에 직접 사용된다 (`skills/js-super-sub-driven/SKILL.md` Plan Analysis & Wave Build 단계). 즉:
@@ -2452,7 +2460,7 @@ grep -cF "요구사항 시점" skills/epic-close/SKILL.md skills/tech-design/epi
 - **호출은 `--base HEAD` 고정** — 생략하면 기본값이 `main` 이라 브랜치 시작부터의 누적분을 잰다. 웨이브 5의 리포트에 웨이브 1~4가 다시 들어오고 같은 변이가 반복 노출된다. `--repo-root` / `--config` / `--json` 은 주지 않는다 (cwd 의 git 최상위가 검사 대상이고, 기준값은 대상 프로젝트의 `.code-gate.json` 이 정하며, 기본 출력이 이미 한국어 표다)
 - **가상환경 없이 `python3`** — 게이트가 검사 대상 프로젝트의 가상환경을 스스로 찾는다 (`code_gate.resolve_python`: `VIRTUAL_ENV` → `.venv` → `venv` → 현재 인터프리터 순). 여기서 js-super 의 가상환경을 켜면 `VIRTUAL_ENV` 가 1순위로 잡혀 **대상 프로젝트가 아닌 인터프리터**로 재게 된다. "게이트가 표준 라이브러리만 쓰니까" 는 근거가 아니다 — 그것은 게이트 본체의 성질이고, 게이트가 부르는 도구 (pytest / coverage / lizard) 의 탐색 경로와는 다른 얘기다. 근거를 이렇게 적어 두지 않으면 다음 세션이 "그럼 도구가 없겠네" 로 읽고 venv 프리픽스를 붙인다
 - **호출에 `timeout: 600000` 을 준다** — Bash 도구 기본값은 120초인데 게이트의 테스트 상한이 300초, 뮤테이션 상한이 600초다. 게이트는 끝에 한 번에 렌더링하므로 잘리면 출력이 0바이트다. 흐름은 안 죽지만 (실행 실패 행이 흡수) 무거운 저장소에서 매번 시간만 버리고 아무것도 못 낸다 — 검사가 가장 필요한 규모에서 값이 정확히 0 이 된다. 도구 상한이 600초라 뮤테이션 상한까지 덮지는 못한다 (완화이지 완치가 아니다)
-- **경로 해석은 플러그인 캐시 find → `scripts/code_gate.py` → `GATE_ABSENT`** — `commands/list-skills.md` 와 같은 패턴이다. `${CLAUDE_PLUGIN_ROOT}` 는 Bash 도구 환경에서 채워지지 않아 쓰지 않는다
+- **경로 해석은 설치 루트 → `scripts/code_gate.py` → `GATE_ABSENT`**. 셸에서 훅의 환경변수를 가정하거나 프로젝트의 동명 스크립트를 실행하지 않는다.
 - **리포트 전용** — 게이트 결과로 commit 을 막거나 되돌리거나 사용자에게 되묻지 않는다. 강제는 커버리지가 서브프로세스 실행을 못 잡아 CRAP 이 거짓으로 터지는 문제 때문에 막혀 있고, 지금 켜면 통합 테스트를 쓰는 프로젝트가 통째로 차단된다
 - **critical 7 표에 행을 더하지 않는다** — 게이트 발견은 재질문 사유가 아니다. `using-superpowers` 도 손대지 않는다 (v2.3.5+ 결합과 정면 충돌)
 - **건너뜀 사유를 고정 문구로 적지 않는다** — 사유는 도구 미설치 · 테스트 경로 없음 · git 저장소 아님 · 규칙 파일 없음 처럼 여러 종류다. "(도구 미설치)" 로 뭉치면 사용자가 원인을 못 찾는다. 그리고 **한 항목도 검사하지 못한 회차를 `발견 없음` 으로 내지 않는다** — 통과로 읽힌다. 도구 없는 프로젝트에서는 이것이 예외가 아니라 기본값이라 첫인상이 그 한 줄이다
@@ -2913,7 +2921,7 @@ grep -cF "confirm FAIL" skills/js-super-sub-driven/implementer-prompt.md
 - 실측 (2026-09-05): 스킬 발동 테스트 5건 통과, 삭제한 TDD 프롬프트는 `brainstorming` 으로 정상 라우팅, 새 형식 계획서 (`**검증**:` 만) 로 `/auto-execute-plan` 을 돌려 두 task 모두 테스트 작성 → FAIL 확인 → 구현 byte-copy → PASS 순서를 지켰고 최종 unittest 7/7 통과
 - `executing-plans` / `js-super-sub-driven` / `implementer-prompt.md` / `auto-writing-plans` 변경 0 — 남긴 순서가 거기 있고, 버릴 항목은 거기 없었다
 - `scripts/` / `hooks/` / og-* / `/slice` 영향 0. `/slice` 는 Specifier 가 인수 테스트를 먼저 쓰는 구조라 원래부터 이 스킬을 부르지 않았다
-- `.codex-plugin/plugin.json` 의 longDescription 에 "test-driven development" 문구가 남아 있으나 일반 표현이라 그대로 둔다 (manifest 는 main 전용)
+- Codex 플러그인 설명도 현재 제공하는 스킬에 맞춘다. 버전 변경은 main 전용이다.
 
 ## 뮤테이션 도구 사전 확인 결합 (`/execute-plan` · `/slice` 진입 시 한 번만 묻기)
 

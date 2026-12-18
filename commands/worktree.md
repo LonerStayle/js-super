@@ -41,7 +41,7 @@ description: 메인 워크트리 루트의 .worktrees/ 아래에 워크트리를
 - 분기 전 dirty 확인: 커밋 안 된 변경이 있으면 "WIP 커밋 후 분기 / 마지막 커밋 시점 기준 분기" 선택 (stash 없음)
 - 생성 보고에 분기 기준 커밋 해시 포함. 베이스가 메인 브랜치가 아니면 스택 구조 (새브랜치 → 베이스 → 메인) 머지 경로 주의를 함께 안내
 - **로컬 빌드 환경 파일 자동 복사**: 프로젝트 루트의 로컬 빌드 환경 파일(Node `.env*`, Android `local.properties`, iOS `*.xcconfig` 등)을 각 워크트리에 그대로 복사. 후보는 메인이 프로젝트 종류를 보고 자동 판단하고, 감지 목록을 한 줄로 통지한 뒤 바로 복사합니다 (블로킹 질문 없음 — 특정 파일 제외를 원하면 알려주면 존중). 커밋된 템플릿(`.env.example`/`.env.sample`/`.env.template`)은 제외.
-- **Claude 메모리 폴더 자동 심링크 (PostToolUse hook)**: 워크트리 생성 시 `worktree-memory-symlink` 훅이 자동으로 메인 레포의 `~/.claude/projects/<encoded>/memory` 를 워크트리의 동일 위치에 심링크. 사용자/에이전트의 별도 액션 불필요. 메인에 메모리 0건이거나 워크트리에 이미 메모리 폴더가 있으면 자동 생략.
+- **Claude Code 전용 메모리 폴더 자동 심링크 (PostToolUse hook)**: Codex에서는 이 단계를 수행하거나 완료로 보고하지 않습니다. 워크트리 생성 시 `worktree-memory-symlink` 훅이 자동으로 메인 레포의 `~/.claude/projects/<encoded>/memory` 를 워크트리의 동일 위치에 심링크. 사용자/에이전트의 별도 액션 불필요. 메인에 메모리 0건이거나 워크트리에 이미 메모리 폴더가 있으면 자동 생략.
 - `.worktrees/` 가 `.gitignore` 에 없으면 자동 추가
 - 이미 같은 path 가 있으면 skip + notice (덮어쓰기 X)
 

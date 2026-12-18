@@ -4,6 +4,7 @@ Replaces LLM inference in skill pre-flight steps with bash-callable Python
 helpers. Each function returns a PreflightResult; callers parse exit code
 0 (ok) / 1 (fail with reason on stderr or stdout).
 """
+from __future__ import annotations
 import re
 from pathlib import Path
 from typing import NamedTuple
@@ -491,8 +492,29 @@ def _cli_mutation_tools(argv: list) -> int:
     return 0
 
 
+def main(argv: list[str]) -> int:
+    if argv and argv[0] == "mutation-tools":
+        return _cli_mutation_tools(argv[1:])
+    checks = {
+        "code-pretty": code_pretty_check,
+        "execute-plan": execute_plan_mode_check,
+        "subagent": subagent_task_entry_check,
+    }
+    if len(argv) != 2 or argv[0] not in checks:
+        print("사용법: preflight.py {code-pretty|execute-plan|subagent} PLAN 또는 "
+              "mutation-tools [--root DIR] [--record LANG=DECISION]", file=sys.stderr)
+        return 2
+    try:
+        result = checks[argv[0]](Path(argv[1]))
+    except (OSError, UnicodeError) as error:
+        print(error, file=sys.stderr)
+        return 2
+    print(f"ok={result.ok} reason={result.reason} | {result.human_reason}")
+    return 0 if result.ok else 1
+
+
 if __name__ == "__main__":
-    if len(sys.argv) >= 2 and sys.argv[1] == "mutation-tools":
-        sys.exit(_cli_mutation_tools(sys.argv[2:]))
-    print("사용법: python3 preflight.py mutation-tools [--root DIR] [--record LANG=DECISION]", file=sys.stderr)
-    sys.exit(2)
+    # Resolve plugin modules from this installation, keeping the project as cwd.
+    if not __package__:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.exit(main(sys.argv[1:]))

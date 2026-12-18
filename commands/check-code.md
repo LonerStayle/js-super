@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # /check-code — 변경분 검사 리포트
 
+스크립트를 부를 때마다 같은 셸에서 `JS_SUPER_ROOT`에 이 명령이 속한 js-super 설치 폴더의 절대경로를 지정합니다. Codex에서는 진입 스킬이 가리킨 루트를 씁니다. Claude에서 경로가 안 보이면 `~/.claude/plugins/cache/` 아래 사용 중인 js-super 버전의 경로를 확인합니다. 작업 폴더는 대상 프로젝트로 유지합니다.
+
 바뀐 코드를 골라 일곱 가지를 재고 결과를 그대로 보여줍니다. 파일은 한 글자도 고치지
 않고, 검사 결과로 커밋이나 다음 작업을 막지도 않습니다. 읽고 판단하는 것은 사용자 몫입니다.
 
@@ -18,10 +20,10 @@ disable-model-invocation: true
 
 ## 1. 게이트 위치 찾기
 
-플러그인 캐시에서 먼저 찾고, 없으면 현재 저장소의 `scripts/code_gate.py` 로 떨어집니다.
+§2에서도 찾은 절대경로를 `G`에 다시 넣습니다. 셸 호출끼리 변수는 이어지지 않습니다.
 
 ```bash
-G=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/code_gate.py" 2>/dev/null | sort -V | tail -1); [ -f "$G" ] || G=scripts/code_gate.py; if [ -f "$G" ]; then echo "$G"; else echo "GATE_ABSENT"; fi
+G="${JS_SUPER_ROOT:+$JS_SUPER_ROOT/scripts/code_gate.py}"; if [ -f "$G" ]; then echo "$G"; else echo "GATE_ABSENT"; fi
 ```
 
 출력이 `GATE_ABSENT` 이면 §2 를 실행하지 않고 아래 안내문만 냅니다. 확인하지 않고 그대로
@@ -38,10 +40,10 @@ js-super 의 가상환경을 켜면 `VIRTUAL_ENV` 가 1순위로 잡혀 대상 �
 
 - 인자가 없으면 그대로 부릅니다. 기준은 게이트가 알아서 잡습니다 (`main` → `origin/HEAD` →
   `HEAD~1` 순). 손으로 고친 것을 볼 때는 브랜치 전체를 보는 쪽이 맞습니다.
-- 사용자가 인자를 주면 그대로 넘깁니다. 직전 커밋 이후의 변경분만 보려면 `--base HEAD` 입니다.
+- 아래 `"$@"` 자리에 사용자가 준 인자를 개별 인자로 인용해 넘깁니다. 인자가 없으면 생략합니다. 직전 커밋 이후의 변경분만 보려면 `--base HEAD` 입니다.
 
 ```bash
-python3 "$G" $ARGUMENTS
+python3 -I "$G" "$@"
 ```
 
 게이트 파일을 못 찾으면 실행하지 않고 이렇게 알립니다.

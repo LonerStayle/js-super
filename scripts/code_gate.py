@@ -920,7 +920,14 @@ def detect_pytest_paths(repo_root: Path) -> list:
     configured = _configured_testpaths(repo_root)
     if configured:
         return configured
-    found = []
+    # 단일 파일 프로젝트는 소스 옆에 테스트를 두기도 한다. "."을 넘기면
+    # 제외한 하위 폴더까지 수집되므로 루트의 테스트 파일만 개별 지정한다.
+    found = [
+        p.name for p in repo_root.glob("*.py")
+        if not p.name.startswith((".", "-"))
+        and (p.name.startswith("test_") or p.name.endswith("_test.py"))
+        and not p.is_symlink() and p.is_file()
+    ]
     for directory in _iter_dirs(repo_root):
         if directory.name not in ("tests", "test"):
             continue

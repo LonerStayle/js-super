@@ -166,15 +166,11 @@ When `executing-plans` or `js-super-sub-driven` finishes ALL tasks under `commit
 
 NEVER hand-author the CH-id. Use the helper script:
 
-```bash
-source .venv/bin/activate
-python -m scripts.change_id docs/features/<date>-<slug>
-# example output: CH-20260502-003
-```
+각 셸 호출에서 `JS_SUPER_ROOT`를 이 파일이 속한 js-super 설치 폴더의 절대경로로 지정한다. 대상 프로젝트에서 실행하며 가상환경을 바꾸지 않는다.
 
-Or call directly from a Python one-liner:
 ```bash
-python -c "from datetime import date; from pathlib import Path; from scripts.change_id import next_change_id; print(next_change_id(Path('docs/features/<date>-<slug>'), date.today()))"
+python3 -I "${JS_SUPER_ROOT:?}/scripts/change_id.py" "docs/features/<date>-<slug>"
+# example output: CH-20260502-003
 ```
 
 The CH-id MUST be unique across all *.md files in the same feature folder (the script scans every *.md to find the maximum sequence for today and increments).

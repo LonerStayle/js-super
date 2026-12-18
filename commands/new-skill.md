@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # New Skill 빌더 (프로젝트 / 전체 skill 자동 생성)
 
+**Codex**에서는 아래의 모든 `.claude/skills`를 `.agents/skills`로 바꿉니다. 스킬 이름은 소문자 영숫자와 단일 하이픈으로만 구성하고 64자 이내로 제한합니다. 심링크를 통해 쓰지 않습니다. 미리보기와 실제 YAML에는 `name`과 따옴표로 감싼 `description`을 넣고 Claude 전용 `user-invocable`은 생략합니다. 숨김 옵션을 요청하면 해당 동작을 보장할 수 없음을 알리고 작성 전 확인합니다. 생성 후 새 세션에서 `$이름`으로 확인하도록 안내합니다.
+
 사용자가 `$ARGUMENTS` 로 던진 자유 텍스트를 읽고, **자동 발동 트리거** + **수행 동작** 으로 분해한 뒤 `<SKILL_BASE>/<slug>/SKILL.md` 1 파일을 생성합니다. `<SKILL_BASE>` 는 스코프에 따라 결정됩니다 — 프로젝트면 `<project-root>/.claude/skills`, 전체면 `~/.claude/skills`. 생성 시 js-super 출처 표식 파일 `.js-super-skill.json` 도 함께 작성합니다. skill hot-reload 덕분에 저장 즉시 사용 가능합니다.
 
 ## 1. 사전 검증

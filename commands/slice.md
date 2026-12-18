@@ -6,11 +6,13 @@ disable-model-invocation: true
 
 # /slice — 슬라이스 하나로 끝내기
 
+스크립트를 부를 때마다 같은 셸에서 `JS_SUPER_ROOT`에 이 명령이 속한 js-super 설치 폴더의 절대경로를 지정합니다. Codex에서는 진입 스킬이 가리킨 루트를 씁니다. Claude에서 경로가 안 보이면 `~/.claude/plugins/cache/` 아래 사용 중인 js-super 버전의 경로를 확인합니다. 작업 폴더는 대상 프로젝트로 유지합니다.
+
 요청 한 줄을 받아 **명세 → 구현 → 강화** 세 역할로 넘기고, 검사 게이트가 통과할 때까지 고친 뒤 커밋 하나를 남깁니다. 요구사항 문서도 설계 문서도 구현계획서도 만들지 않습니다.
 
 js-super 의 기존 흐름과 **나란히 있는 두 번째 흐름**입니다. 둘은 섞이지 않습니다. 이 커맨드 안에서 기존 흐름의 스킬을 부르지 않고, 기존 흐름에서 이 커맨드를 부르지 않습니다.
 
-> 보조 에이전트 셋이 차례로 돕니다. 마지막 역할이 게이트를 최대 세 바퀴 돌아 오래 걸립니다.
+> 각 역할에 설치 루트를 전달합니다. Codex에서는 아래 Claude 모델과 도구 인자 대신 세션 모델을 상속한 새 에이전트를 씁니다. 보조 에이전트 셋이 차례로 돕니다. 마지막 역할이 게이트를 최대 세 바퀴 돌아 오래 걸립니다.
 
 ## 흐름
 
@@ -37,7 +39,7 @@ Step 6  세 슬라이스마다 아키텍처 정리를 권한다
 - 뮤테이션 도구를 한 번 봅니다 (프로젝트당 한 번만 묻습니다). 아래 한 줄의 출력 첫 줄이 `MUTATION_TOOLS_OK` 면 아무 말 없이 넘어가고, `PREFLIGHT_ABSENT` 거나 첫 줄이 셋 중 어느 것도 아니면 (옛 버전 캐시) `ℹ️ 뮤테이션 도구 확인을 건너뜁니다 (js-super 스크립트를 찾지 못했습니다).` 한 줄만 냅니다. `MUTATION_TOOLS_ASK` 면 그 아래 `- <언어> | ...` 줄마다 `AskUserQuestion` 을 한 번씩 부릅니다. 질문에는 스크립트가 낸 **설치 명령과 설치 범위를 그대로** 적고, 선택지는 **설치한다 / 설치하지 않는다 (다시 묻지 않음) / 이번만 건너뛴다** 셋입니다. "설치한다" 면 그 명령을 프로젝트 루트에서 그대로 실행하고 종료 코드 0 이면 `installed`, 아니면 마지막 출력 줄을 보여주고 `install_failed` 를, "설치하지 않는다" 면 `declined` 를 같은 스크립트의 `--record <언어>=<결정>` 으로 기록합니다 (경로는 다시 찾습니다). "이번만" 은 기록하지 않습니다. `안내:` 줄은 그대로 보여줍니다. `.code-gate.json` 은 건드리지 않습니다. 어느 답이든 Step 1 로 갑니다 — 이 확인은 아무것도 막지 않습니다.
 
 ```bash
-P=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/preflight.py" 2>/dev/null | sort -V | tail -1); [ -f "$P" ] || P=scripts/preflight.py; if [ -f "$P" ]; then python3 "$P" mutation-tools; else echo "PREFLIGHT_ABSENT"; fi
+P="${JS_SUPER_ROOT:+$JS_SUPER_ROOT/scripts/preflight.py}"; if [ -f "$P" ]; then python3 -I "$P" mutation-tools; else echo "PREFLIGHT_ABSENT"; fi
 ```
 
 ### Step 1 — Specifier
@@ -132,9 +134,9 @@ find docs/slices -name '*.md' -exec grep -h '^### ' {} + 2>/dev/null | wc -l
 
 ## 검사 게이트 부르는 법
 
-Bash 로 아래 한 줄을 돌린다. 이 호출에는 timeout: 600000 을 준다.
+전달받은 설치 경로로 JS_SUPER_ROOT를 지정한 같은 셸에서 아래 한 줄을 돌린다. timeout: 600000 또는 종료까지 대기한다.
 
-G=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/code_gate.py" 2>/dev/null | sort -V | tail -1); [ -f "$G" ] || G=scripts/code_gate.py; if [ -f "$G" ]; then python3 "$G" --base HEAD; else echo "GATE_ABSENT"; fi
+G="${JS_SUPER_ROOT:+$JS_SUPER_ROOT/scripts/code_gate.py}"; if [ -f "$G" ]; then python3 -I "$G" --base HEAD; else echo "GATE_ABSENT"; fi
 
 - 가상환경을 켜지 않는다. 게이트가 대상 프로젝트의 인터프리터를 스스로 찾는다.
 - 출력이 GATE_ABSENT 이면 게이트가 없는 것이다. 그 사실을 보고에 적고 통과로 적지 않는다.

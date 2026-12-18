@@ -4,15 +4,17 @@ Implementer subagents write Changes Manifest as YAML frontmatter to
 .js-super/changelog-buffer/<slug>/task-NN.md. The main agent reads
 these at end-of-run to consolidate into a single 변경이력 entry.
 """
-from pathlib import Path
+from __future__ import annotations
 
-import yaml
+import json
+from pathlib import Path
 
 
 def write_manifest(target: Path, manifest: dict) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
-    body = yaml.safe_dump(manifest, sort_keys=False, allow_unicode=True)
-    target.write_text(f"---\n{body}---\n", encoding="utf-8")
+    # JSON is valid YAML. New runs need only the standard library.
+    body = json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False)
+    target.write_text(f"---\n{body}\n---\n", encoding="utf-8")
 
 
 def read_manifest(target: Path) -> dict:
@@ -22,7 +24,15 @@ def read_manifest(target: Path) -> dict:
     parts = text.split("---\n", 2)
     if len(parts) < 3:
         raise ValueError(f"malformed manifest: {target}")
-    return yaml.safe_load(parts[1])
+    try:
+        return json.loads(parts[1])
+    except json.JSONDecodeError:
+        # Buffers from older runs may contain block-style YAML.
+        try:
+            import yaml
+        except ImportError as error:
+            raise ValueError(f"기존 YAML 버퍼를 읽으려면 PyYAML이 필요합니다: {target}") from error
+        return yaml.safe_load(parts[1])
 
 
 def list_buffer_files(buffer_dir: Path) -> list[Path]:

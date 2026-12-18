@@ -6,6 +6,8 @@ user-invocable: false
 
 # js-super-sub-driven (v1.1.14 wave-parallel)
 
+Codex에서는 [Codex 실행 규칙](../using-superpowers/references/codex-tools.md)을 먼저 적용한다. 구현자·검증자·재정렬 담당자의 모델 이름은 넘기지 않는다. 명시적으로 선택한 보조 에이전트 실행 또는 자동 흐름에서만 시작한다.
+
 js-super 워크플로에 최적화된 서브에이전트 경로. 1인 개발 + 사전 검증 게이트(verifying-spec) 가정. v1.1.14+ 부터 plan task 들이 file-disjoint + dependency-free 조건을 만족하는 그룹은 wave 단위 병렬 dispatch.
 
 **Announce at start:** "I'm using the js-super-sub-driven skill to execute this plan with wave-parallel subagents + main-agent governance."
@@ -64,15 +66,10 @@ digraph when_to_use {
 
 이 skill 호출 시 메인은 즉시 helper 검사:
 
+각 셸 호출에서 `JS_SUPER_ROOT`를 이 파일이 속한 js-super 설치 폴더의 절대경로로 지정한다. 대상 프로젝트에서 실행하며 가상환경을 바꾸지 않는다. 구현자에게도 이 설치 경로를 전달한다.
+
 ```bash
-source .venv/bin/activate && python -c "
-import sys
-from pathlib import Path
-from scripts.preflight import subagent_task_entry_check
-result = subagent_task_entry_check(Path('<PLAN_PATH>'))
-print(f'ok={result.ok} reason={result.reason} | {result.human_reason}')
-sys.exit(0 if result.ok else 1)
-" 2>&1
+python3 -I "${JS_SUPER_ROOT:?}/scripts/preflight.py" subagent "<PLAN_PATH>"
 ```
 
 **exit code 분기 (v1.1.15 user-gate)**:
@@ -95,7 +92,9 @@ Per-wave loop 보다 먼저 1회만 실행. 모든 task 완료까지 wave 구조
 4. **Build waves** — `scripts/dag_builder.py:build_waves` 호출:
 
 ```bash
-source .venv/bin/activate && python -c "
+python3 -I - "${JS_SUPER_ROOT:?}" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
 from scripts.dag_builder import Task, build_waves
 tasks = [
     Task(id=1, name='Foo', files=['scripts/dag_builder.py'], deps=[], model='sonnet'),
@@ -105,7 +104,7 @@ tasks = [
 waves = build_waves(tasks)
 for w in waves:
     print(f'Wave {w.index}: tasks={[t.id for t in w.tasks]}')
-"
+PY
 ```
 
 5. **사용자 출력 (1회)**:
@@ -199,7 +198,9 @@ for every task (min sonnet floor). Spec reviewer remains sonnet (D11/D-T2 PRD).
 
 ```bash
 # (a) post-hoc conflict detection
-source .venv/bin/activate && python -c "
+python3 -I - "${JS_SUPER_ROOT:?}" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
 from pathlib import Path
 from scripts.dag_builder import detect_conflicts
 from scripts.changelog_buffer import read_manifest
@@ -210,7 +211,7 @@ for task_id in <wave_task_ids>:
     manifests[task_id] = [fc['path'] for fc in m['files_changed']]
 conflicts = detect_conflicts(manifests)
 print(conflicts)
-"
+PY
 ```
 
 - 비어있으면 정상 → step (a2) 진행
@@ -223,7 +224,7 @@ git checkout -- <late_task_files>
 
 ```bash
 # (a2) 변경분 검사 리포트 — 이번 wave 가 바꾼 것만, 커밋 전에 잰다
-G=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/code_gate.py" 2>/dev/null | sort -V | tail -1); [ -f "$G" ] || G=scripts/code_gate.py; if [ -f "$G" ]; then python3 "$G" --base HEAD; else echo "GATE_ABSENT"; fi
+G="${JS_SUPER_ROOT:+$JS_SUPER_ROOT/scripts/code_gate.py}"; if [ -f "$G" ]; then python3 -I "$G" --base HEAD; else echo "GATE_ABSENT"; fi
 ```
 
 - 가상환경을 켜지 않는다. 게이트가 검사 대상 프로젝트의 가상환경을 스스로 찾기 때문이다 (`resolve_python`: `VIRTUAL_ENV` → `.venv` → `venv` → 현재 인터프리터 순). 여기서 js-super 의 가상환경을 켜면 `VIRTUAL_ENV` 가 1순위로 잡혀 **대상 프로젝트가 아닌 인터프리터**로 재게 된다. "도구가 없을 테니 켜자" 는 반대 방향이다.
@@ -305,12 +306,14 @@ W-4 (a2) 의 검사 리포트를 이 요약 **바로 아래**에 싣는다. 형�
 
 ```bash
 # Validate every task has a manifest
-source .venv/bin/activate && python -c "
+python3 -I - "${JS_SUPER_ROOT:?}" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
 from pathlib import Path
 from scripts.changelog_buffer import list_buffer_files
 files = list_buffer_files(Path('.js-super/changelog-buffer/<slug>'))
-print(f'Found {len(files)} manifests; expected {len(plan_tasks)}')
-"
+print(f'Found {len(files)} manifests')  # Compare with the task count from the plan.
+PY
 ```
 
 If counts mismatch → STOP, ask user (some task likely BLOCKED or interrupted).
@@ -334,7 +337,9 @@ If counts mismatch → STOP, ask user (some task likely BLOCKED or interrupted).
 
 ```bash
 # Generate consolidated [코드-수정] (batch: tasks N..M) entry
-source .venv/bin/activate && python -c "
+python3 -I - "${JS_SUPER_ROOT:?}" >> .tmp-batch-entry.md <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
 from pathlib import Path
 from scripts.changelog_buffer import consolidate_to_entry
 print(consolidate_to_entry(
@@ -342,7 +347,7 @@ print(consolidate_to_entry(
     ch_id='<from change_id helper>',
     timestamp='<now>',
 ))
-" >> .tmp-batch-entry.md
+PY
 ```
 
 - Read `<slug>-implementation-plan.md` (1회)
@@ -367,12 +372,14 @@ rm -rf .js-super/changelog-buffer/<slug>
 세션 시작 시 (이 스킬 호출 직후, Entry Guard 직전) `.js-super/changelog-buffer/<slug>/` 잔존 검사:
 
 ```bash
-source .venv/bin/activate && python -c "
+python3 -I - "${JS_SUPER_ROOT:?}" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
 from pathlib import Path
 from scripts.changelog_buffer import detect_stale_buffer
 stale = detect_stale_buffer(Path('.js-super/changelog-buffer'), '<slug>')
 print(stale or 'no stale buffer')
-"
+PY
 ```
 
 발견되면 사용자에게 안내:

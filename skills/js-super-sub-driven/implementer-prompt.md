@@ -197,10 +197,12 @@ Task tool (general-purpose):
     (replace `<slug>` with the feature folder slug from the plan path; NN is your
     zero-padded task id, e.g. `task-05.md`).
 
-    Use Python to write it (atomic + YAML-safe):
+    Use the controller-supplied absolute plugin root as JS_SUPER_ROOT in this shell. Write from the target project:
 
     ```bash
-    python -c "
+    python3 -I - "${JS_SUPER_ROOT:?}" <<'PY'
+    import sys
+    sys.path.insert(0, sys.argv[1])
     from pathlib import Path
     from scripts.changelog_buffer import write_manifest
     write_manifest(Path('.js-super/changelog-buffer/<slug>/task-NN.md'), {
@@ -218,7 +220,7 @@ Task tool (general-purpose):
         ],
         'concerns': [],
     })
-    "
+    PY
     ```
 
     Field rules:

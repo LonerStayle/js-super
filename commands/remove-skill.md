@@ -6,6 +6,10 @@ disable-model-invocation: true
 
 # Remove Skill 빌더 (js-super skill 정리)
 
+**Codex**에서는 아래의 모든 `.claude/skills`를 `.agents/skills`로 바꿉니다. 경로 구분자가 있는 이름, 심링크 경유, 요청한 범위 밖 대상은 거부합니다. 명시한 범위에 없으면 반대쪽을 대신 정리하지 않습니다. 출처 표식과 미리보기 우선 규칙은 같습니다.
+
+기본 이동·미리보기·복구 경로는 §4-3과 §5의 예시 대신 같은 범위의 `.agents/removed-skills/<slug>.removed-<timestamp>`를 씁니다. 탐색 폴더 안에 백업하면 계속 발동합니다. 실제 이동 직전에만 부모 폴더를 만들고 대상이 이미 있으면 멈춥니다. 새 세션에서 `/skills`로 확인하도록 안내합니다.
+
 `/new-skill` 로 만든 skill 만 정리합니다. 대상은 프로젝트(`<project-root>/.claude/skills/<slug>/`) 와 전체(`~/.claude/skills/<slug>/`) 양쪽에서 찾습니다. **js-super 출처 표식 (`.js-super-skill.json`) 이 없으면 무조건 차단** — `--force` 로도 우회되지 않습니다. 표식이 있으면 default 는 safe-rename (회복 가능), `--force` 는 hard-delete (회복 불가).
 
 ## 1. 사전 검증

@@ -6,6 +6,8 @@ user-invocable: false
 
 # Setting Up Worktrees (Quick Batch Creation)
 
+Codex에서는 [Codex 실행 규칙](../using-superpowers/references/codex-tools.md)을 먼저 적용한다. Claude 메모리 연결은 Claude Code 전용이다. Codex에서는 Step 5.5를 건너뛰고 Step 6에서 메모리 관련 문구를 모두 뺀다.
+
 User-personal workflow shortcut for spinning up multiple parallel work streams. Each worktree gets its own branch, an automatic copy of the project's 로컬 빌드 환경 파일 (LLM-judged per platform — Node `.env*`, Android `local.properties`, iOS `*.xcconfig`, etc.; so the user can build/run servers concurrently without env-loading fights), AND a symlink to the main repo's Claude Code memory folder (so user/feedback/project memory is immediately available in the worktree's first session).
 
 <HARD-GATE>

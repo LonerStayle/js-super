@@ -5,6 +5,8 @@ description: Use immediately after writing <slug>-tech-design.md (via tech-desig
 
 # Verifying Spec (Main-Agent Verification Gate)
 
+Codex에서는 [Codex 실행 규칙](../using-superpowers/references/codex-tools.md)을 먼저 적용한다. 독립 검증을 지원하지 않으면 결과를 지어내지 말고 아래 생략 옵션을 사용자에게 안내한다.
+
 This is the verification gate after upstream superpowers' self-review. The user explicitly required main-agent verification (NOT a subagent) for context preservation, transparency, and accuracy.
 
 <HARD-GATE>
@@ -77,6 +79,8 @@ digraph verify_flow {
 대조 검증자가 메인 A축과 겹치는 것은 의도된 중복이다. 같은 질문에 대한 두 판정(작성자의 판정과 낯선 이의 판정)이 있어야 대조가 가능하다.
 
 ### Dispatch 규칙
+
+Codex의 두 검증자 모두 새 대화로 시작한다. `spawn_agent`에 `fork_turns`가 있으면 반드시 `"none"`을 지정한다. 단독 검증자는 대상 경로만, 대조 검증자는 대상과 상위 문서 경로만 받는다. 메인의 대화나 판정을 전달하지 않는다. 격리된 두 호출이 실제로 시작된 뒤에만 시작 안내를 한다.
 
 - **두 `Agent` 호출을 한 메시지에 묶는다.** 순차 dispatch 는 대기 시간이 합산되어 병렬 설계가 무의미해진다
 - `run_in_background: true`

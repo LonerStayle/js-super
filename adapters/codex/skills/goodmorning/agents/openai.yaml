@@ -1,0 +1,4 @@
+interface:
+  display_name: "js-super:goodmorning"
+policy:
+  allow_implicit_invocation: false

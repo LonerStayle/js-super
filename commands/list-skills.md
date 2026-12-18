@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # List Skills 빌더 (js-super skill 조회)
 
+스크립트를 부를 때마다 같은 셸에서 `JS_SUPER_ROOT`에 이 명령이 속한 js-super 설치 폴더의 절대경로를 지정합니다. Codex에서는 진입 스킬이 가리킨 루트를 씁니다. Claude에서 경로가 안 보이면 `~/.claude/plugins/cache/` 아래 사용 중인 js-super 버전의 경로를 확인합니다. 작업 폴더는 대상 프로젝트로 유지합니다.
+
 `/new-skill` 로 만든 skill 만 조회합니다. 판별 기준은 각 skill 디렉토리의 출처 표식 파일 `.js-super-skill.json` 존재 여부입니다. 표식 없는 skill (다른 플러그인 / 사용자 직접 생성 / 옛 빌더로 만든 것) 은 목록에 뜨지 않습니다.
 
 ## 1. 스캔 대상 (홈 전체)
@@ -18,13 +20,11 @@ disable-model-invocation: true
 
 ## 2. 수집 절차 (스캔 스크립트 1회 실행)
 
-Bash 도구로 아래를 **한 줄 그대로** 실행합니다 (읽기 전용 — 어떤 파일도 쓰지 않음):
+Codex에서는 이 문서의 `.claude/skills` 경로를 모두 `.agents/skills`로 바꾸고 아래 `PLATFORM`을 `codex`로 지정합니다. Claude에서는 `claude`입니다. 읽기 전용으로 한 번 실행합니다.
 
 ```bash
-S=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/skill_scan.py" 2>/dev/null | sort -V | tail -1); [ -f "$S" ] || S=scripts/skill_scan.py; python3 "$S"
+S="${JS_SUPER_ROOT:+$JS_SUPER_ROOT/scripts/skill_scan.py}"; python3 -I "$S" --platform "${PLATFORM:?}"
 ```
-
-플러그인 설치 위치를 먼저 찾고, 못 찾으면 현재 디렉토리 기준 경로로 넘어갑니다 (js-super 저장소 자체에서 작업할 때). **환경변수 `${CLAUDE_PLUGIN_ROOT}` 를 쓰지 마세요** — 슬래시 커맨드 본문과 Bash 도구 환경에서는 그 변수가 채워지지 않아 항상 실패합니다.
 
 출력은 JSON 이며 구조는 다음과 같습니다.
 

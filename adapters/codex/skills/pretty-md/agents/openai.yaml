@@ -1,0 +1,4 @@
+interface:
+  display_name: "js-super:pretty-md"
+policy:
+  allow_implicit_invocation: false

@@ -34,13 +34,13 @@ user-invocable: false
 
 ## 스크립트 위치
 
+각 셸 호출에서 `JS_SUPER_ROOT`를 이 파일이 속한 js-super 설치 폴더의 절대경로로 지정한다. 대상 프로젝트에서 실행하며 가상환경을 바꾸지 않는다. 이후 호출에도 E와 C를 같은 경로로 지정한다.
+
 ```bash
-E=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/epic_scan.py" 2>/dev/null | sort -V | tail -1); [ -f "$E" ] || E=scripts/epic_scan.py
-C=$(find "$HOME/.claude/plugins/cache" -maxdepth 6 -path "*/js-super/*/scripts/epic_chain.py" 2>/dev/null | sort -V | tail -1); [ -f "$C" ] || C=scripts/epic_chain.py
+E="${JS_SUPER_ROOT:+$JS_SUPER_ROOT/scripts/epic_scan.py}"
+C="${JS_SUPER_ROOT:+$JS_SUPER_ROOT/scripts/epic_chain.py}"
 test -f "$E" && test -f "$C" && echo "OK $E $C" || echo "SCRIPT_ABSENT"
 ```
-
-`${CLAUDE_PLUGIN_ROOT}` 는 쓰지 않는다 — Bash 도구 환경에서 채워지지 않는다.
 
 스크립트를 찾기 전에 `test -d docs/epics` 를 먼저 본다. 폴더가 없으면 에픽이 없는 프로젝트이므로 **아무 출력 없이** 스킬을 끝낸다 (스크립트 유무와 무관). 폴더는 있는데 출력이 `SCRIPT_ABSENT` 면 "에픽 스크립트를 찾을 수 없습니다. 플러그인 설치를 확인해주세요." 한 줄을 내고 끝낸다 — 에픽이 있을 수 있는데 판정할 수 없는 상태라 이때만 조용히 지나가지 않는다.
 
