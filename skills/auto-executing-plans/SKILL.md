@@ -20,7 +20,14 @@ user-invocable: false
 
 ### Step 1 — Entry Guard
 
-`scripts.preflight.subagent_task_entry_check` 호출 (기존 helper 재활용, D-T6). plan 존재 + commit_policy=per-task 검사. fail 시 v1.1.15 user-gate 발화 (3 choice — 단 auto-flow 의도상 "스킵 (이번만)" 선택지가 자연스러운 종료 경로).
+계획서 경로를 먼저 확정한다. 인자가 없으면 Step 2를 먼저 한 번만 수행한다.
+설치 경로를 같은 셸의 `JS_SUPER_ROOT`로 지정하고 대상 프로젝트에서 다음 명령으로 `scripts.preflight.subagent_task_entry_check`를 실행한다.
+
+```bash
+python3 -I "${JS_SUPER_ROOT:?}/scripts/preflight.py" subagent "<PLAN_PATH>"
+```
+
+계획서 존재와 `commit_policy: per-task`를 확인한다. 실패하면 v1.1.15의 사용자 확인 절차를 따른다. Codex에서 자동 실행의 필수 조건이 충족되지 않으면 이유를 알리고 해당 단계를 중단한다. 커밋 정책을 자동으로 바꾸지 않는다.
 
 ### Step 2 — slug 추론
 

@@ -58,25 +58,13 @@ tech-design §6 R-N → file:line + mitigation 매핑. 모든 R-N 이 §2 에 en
 
 Plan 본문 자동 작성 직후, 메인이 helper 자동 호출. 코드 블록 존재 (G1) / 생략 표현 (G2) / 분할 구조 (G3~G5) / byte-equal (G6) 을 한 번에 본다:
 
+각 셸 호출에서 `JS_SUPER_ROOT`를 이 파일이 속한 js-super 설치 폴더의 절대경로로 지정한다. 대상 프로젝트에서 실행하며 가상환경을 바꾸지 않는다.
+
 ```bash
-source .venv/bin/activate && python -c "
-import sys
-from pathlib import Path
-from scripts.plan_guard import check_plan, verify_documents_byte_equal
-index = Path('<PLAN_PATH>')
-violations = check_plan(index)
-mismatches = verify_documents_byte_equal(index, Path('.'))
-for v in violations:
-    print(f'{v.code} — {v.human_reason} ({v.doc_path})')
-for m in mismatches:
-    print(f'G6 — {m.reason}')
-if violations or mismatches:
-    sys.exit(1)
-sys.exit(0)
-"
+python3 -I "${JS_SUPER_ROOT:?}/scripts/plan_guard.py" "<PLAN_PATH>"
 ```
 
-위반 발견 시 메인이 즉시 수정 후 재시도 (auto 모드 — 사용자 응답 wait X). G1 은 코드 블록을 실제로 채워서, G2 는 생략 표현을 실제 코드로 바꿔서, G3~G5 는 문서를 나누거나 링크·번호를 맞춰서, G6 은 `**원본**` 블록을 현재 파일과 맞춰서 해소한다. 3회 재시도 후에도 실패 시 `ℹ️ plan_guard 가 3회 실패했습니다. 사용자가 직접 개입해주세요.` 안내 후 종료. 이 검사는 실행 단계의 원본 그대로 보존 방식이 성립하기 위한 전제이자, 계획서에 코드가 실리도록 강제하는 유일한 장치다.
+종료 코드 2면 실행 오류를 알리고 멈춘다. 위반 발견 시 메인이 즉시 수정 후 재시도 (auto 모드 — 사용자 응답 wait X). G1 은 코드 블록을 실제로 채워서, G2 는 생략 표현을 실제 코드로 바꿔서, G3~G5 는 문서를 나누거나 링크·번호를 맞춰서, G6 은 `**원본**` 블록을 현재 파일과 맞춰서 해소한다. 3회 재시도 후에도 실패 시 `ℹ️ plan_guard 가 3회 실패했습니다. 사용자가 직접 개입해주세요.` 안내 후 종료. 이 검사는 실행 단계의 원본 그대로 보존 방식이 성립하기 위한 전제이자, 계획서에 코드가 실리도록 강제하는 유일한 장치다.
 
 ### Step 5 — verifying-spec 자동 실행
 

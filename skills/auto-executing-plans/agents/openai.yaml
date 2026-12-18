@@ -1,0 +1,4 @@
+interface:
+  display_name: "js-super:auto-executing-plans"
+policy:
+  allow_implicit_invocation: false
