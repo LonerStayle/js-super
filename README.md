@@ -10,7 +10,7 @@
 <br/>
 
 <p>
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.0-7c3aed?style=for-the-badge&labelColor=0d1117">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.4.0-7c3aed?style=for-the-badge&labelColor=0d1117">
   <img alt="Upstream" src="https://img.shields.io/badge/upstream-superpowers-f97316?style=for-the-badge&labelColor=0d1117">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge&labelColor=0d1117">
   <img alt="Language" src="https://img.shields.io/badge/lang-한국어-3b82f6?style=for-the-badge&labelColor=0d1117">
@@ -104,7 +104,7 @@ flowchart LR
 
 ### Codex
 
-터미널에서 설치합니다.
+터미널에서 GitHub 저장소를 마켓플레이스로 등록한 뒤 플러그인을 설치합니다.
 
 ```bash
 codex plugin marketplace add LonerStayle/js-super
@@ -886,6 +886,7 @@ og-* 흐름은 변경이력 / 위험 주석 / 검증 게이트가 **안 따라�
 
 | 버전 | 무엇이 바뀌었나요 |
 |---|---|
+| **v4.4.0** | **[Codex 플러그인 지원](.codex/INSTALL.md)** — GitHub에서 설치하고 `$js-super:brainstorm` 등 명령 37개와 공통 스킬 27개를 사용할 수 있습니다. 시작 훅을 신뢰하면 새 세션의 개발 요청에서 기획을 먼저 시작합니다. 다른 프로젝트에서도 설치된 검사 도구를 실행할 수 있도록 경로 처리를 바꿨습니다. |
 | **v4.3.0** | 큰 작업 문서 **두 지점 갱신** — `/design-tech` 에 들어갈 때 보조 에이전트가 백그라운드로 이월 노트와 큰 그림의 새 항목을 먼저 적어둠 (브레인스토밍에서 기각한 안 · 미룬 것이 실행이 끝날 때쯤 사라지던 문제). 묻지 않고 자동 기록하며 설계 대화는 기다리지 않음. 파트 마무리가 중복을 빼고 자동 기록된 항목을 걸러냄 |
 | **v4.2.0** | **요구사항 + 기술설계 한 번에** (`/brainstorm-design` — 통합 소크라테스 대화 후 두 문서 동시 작성 · 한 번에 검증·승인, 기존 흐름 옆에 추가) + `/execute-plan` **끝까지 실행** (진행 보고 후 멈추지 않고 마지막 task 까지 — 멈춤은 critical 케이스만) + upstream 5.0.7 버전 표기 제거 |
 | **v4.1.0** | 큰 작업 **파트 마무리** (`/epic-next` · `/epic-handoff` · `epic-close` 스킬 — 에픽 파일 갱신 → 다음 파트 워크트리 → 자식 세션 인수인계) + `/brain-guide` (brainstorm / epic / fast-tasks 중 무엇을 쓸지 안내) + 커맨드가 감싸는 스킬을 `/` 메뉴에서 숨김 + **TDD 규율 스킬 제거** (테스트 먼저 순서는 실행 단계에 유지) + `/execute-plan` · `/slice` 진입 시 뮤테이션 도구 사전 확인 + `/worktree` 재분기 판별을 출력값으로만 |

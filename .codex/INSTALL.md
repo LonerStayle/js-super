@@ -12,6 +12,10 @@ codex plugin marketplace add LonerStayle/js-super
 codex plugin add js-super@js-super
 ```
 
+첫 줄의 `LonerStayle/js-super`는 GitHub 주소 `https://github.com/LonerStayle/js-super.git`의 줄임말입니다.
+기본 브랜치 `main`을 따라가려면 위 명령을 그대로 사용합니다. 특정 릴리스만 설치하려면 첫 줄을
+`codex plugin marketplace add https://github.com/LonerStayle/js-super.git --ref v4.4.0`처럼 태그를 지정한 명령으로 바꿉니다.
+
 ## 로컬 사본에서 설치
 
 위 GitHub 방식과 둘 중 하나만 선택합니다. 아직 배포 전인 변경을 시험할 때는
