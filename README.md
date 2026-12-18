@@ -10,7 +10,7 @@
 <br/>
 
 <p>
-  <img alt="Version" src="https://img.shields.io/badge/version-4.4.0-7c3aed?style=for-the-badge&labelColor=0d1117">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.5.0-7c3aed?style=for-the-badge&labelColor=0d1117">
   <img alt="Upstream" src="https://img.shields.io/badge/upstream-superpowers-f97316?style=for-the-badge&labelColor=0d1117">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge&labelColor=0d1117">
   <img alt="Language" src="https://img.shields.io/badge/lang-한국어-3b82f6?style=for-the-badge&labelColor=0d1117">
@@ -111,7 +111,7 @@ codex plugin marketplace add LonerStayle/js-super
 codex plugin add js-super@js-super
 ```
 
-새 세션에서 `$`로 스킬을 찾아 한 단계씩 진행합니다. 일반 대화에서 자동으로 기획을 시작하려면 `/hooks`에서 js-super의 시작 훅을 검토하고 신뢰한 뒤 새 세션을 엽니다.
+새 세션에서 `$`로 명령을 찾습니다. 브레인스토밍은 `$js-super:brainstorm`으로 시작합니다. 시작 훅을 신뢰해도 일반 대화에서 자동으로 시작하지 않습니다.
 
 ```text
 $js-super:brainstorm 사용자 잔액 출금 기능
@@ -135,13 +135,13 @@ $js-super:execute-plan
 
 세션 한 번 재시작하면 끝.
 
-**2. 첫 피처 만들기** — 슬래시 4 줄로:
+**2. 첫 피처 만들기** — 브레인스토밍을 원할 때 `/js-super:brainstorm`을 직접 실행합니다. 일반 기능 요청만으로는 시작하지 않습니다. 아래 예시 이후에는 플러그인 명령을 `/brainstorm`처럼 줄여 씁니다.
 
 ```
-/brainstorm 사용자 잔액 출금 기능
-/design-tech
-/write-plan
-/execute-plan
+/js-super:brainstorm 사용자 잔액 출금 기능
+/js-super:design-tech
+/js-super:write-plan
+/js-super:execute-plan
 ```
 
 각 단계가 끝날 때마다 AI 가 한 번씩 물어봐요. 답변에 따라 다음 단계로.
@@ -482,7 +482,7 @@ flowchart TD
 
 > *"자주 반복하는 작업을 슬래시 명령 하나로 만들어 두고 싶어요"*
 
-자유 텍스트 한 줄이면 `/new-skill` 이 `SKILL.md` 한 장을 자동으로 만들어 줍니다. 만들 위치는 **이 프로젝트만** 쓸지 **전체(글로벌)** 로 쓸지 매번 물어봐요.
+Claude Code나 Codex에서 `/new-skill`을 한 번 실행하면 선택한 프로젝트 또는 홈의 `.claude/skills/`와 `.agents/skills/`에 같은 스킬을 만듭니다. **“직접 호출만”**이라고 덧붙이면 두 도구 모두 자동 실행을 끕니다. 새 스킬은 따로 지정하지 않으면 자동 선택을 허용합니다.
 
 <table>
 <tr>
@@ -491,12 +491,12 @@ flowchart TD
 **이렇게 쓰세요**
 
 ```
-/new-skill PR 설명을 한국어로 요약해줘
-/list-skills
-/remove-skill pr-요약
+/js-super:new-skill summarize-pr --project "PR 설명을 한국어로 요약해 줘. 직접 호출만."
+/js-super:list-skills
+/js-super:remove-skill summarize-pr
 ```
 
-→ `/new-skill` 은 프로젝트 / 전체 어디에 만들지 먼저 물어봅니다.
+→ 범위를 생략하면 프로젝트와 전체 중 어디에 만들지 묻습니다. 조회와 정리는 실행한 도구의 스킬만 대상으로 합니다.
 
 </td>
 <td width="50%" valign="top">
@@ -518,7 +518,7 @@ flowchart TD
 
 ## 슬래시 명령 목록
 
-Codex에서는 아래 각 명령을 `$js-super:이름`으로 입력하세요. [Codex 사용 가이드](docs/README.codex.md)
+아래의 `/이름`은 Claude Code 플러그인에서 `/js-super:이름`, Codex에서 `$js-super:이름`으로 입력하세요. [Codex 사용 가이드](docs/README.codex.md)
 
 > **v3.0.0 에서 이름이 바뀐 명령 4 개** — 커맨드 이름이 같은 이름의 스킬을 가려서
 > 스킬이 아예 호출되지 않던 문제가 있었습니다. 이름을 겹치지 않게 바꿔 해결했어요.
@@ -880,13 +880,14 @@ og-* 흐름은 변경이력 / 위험 주석 / 검증 게이트가 **안 따라�
 ## 버전 마일스톤
 
 <details>
-<summary><b>최근 (v3.x / v2.x)</b></summary>
+<summary><b>최근 (v4.x / v3.x / v2.x)</b></summary>
 
 <br/>
 
 | 버전 | 무엇이 바뀌었나요 |
 |---|---|
-| **v4.4.0** | **[Codex 플러그인 지원](.codex/INSTALL.md)** — GitHub에서 설치하고 `$js-super:brainstorm` 등 명령 37개와 공통 스킬 27개를 사용할 수 있습니다. 시작 훅을 신뢰하면 새 세션의 개발 요청에서 기획을 먼저 시작합니다. 다른 프로젝트에서도 설치된 검사 도구를 실행할 수 있도록 경로 처리를 바꿨습니다. |
+| **v4.5.0** | **브레인스토밍을 명령으로만 시작**합니다. 일반 기능 요청에서는 기획 대화가 자동으로 열리지 않습니다. `/new-skill`을 한 번 실행하면 Claude Code와 Codex에 개인 스킬을 함께 만들고 자동 실행 설정도 맞춥니다. |
+| **v4.4.0** | **[Codex 플러그인 지원](.codex/INSTALL.md)** — GitHub에서 설치하고 `$js-super:brainstorm` 등 명령 37개와 공통 스킬 27개를 사용할 수 있습니다. 다른 프로젝트에서도 설치된 검사 도구를 실행할 수 있도록 경로 처리를 바꿨습니다. |
 | **v4.3.0** | 큰 작업 문서 **두 지점 갱신** — `/design-tech` 에 들어갈 때 보조 에이전트가 백그라운드로 이월 노트와 큰 그림의 새 항목을 먼저 적어둠 (브레인스토밍에서 기각한 안 · 미룬 것이 실행이 끝날 때쯤 사라지던 문제). 묻지 않고 자동 기록하며 설계 대화는 기다리지 않음. 파트 마무리가 중복을 빼고 자동 기록된 항목을 걸러냄 |
 | **v4.2.0** | **요구사항 + 기술설계 한 번에** (`/brainstorm-design` — 통합 소크라테스 대화 후 두 문서 동시 작성 · 한 번에 검증·승인, 기존 흐름 옆에 추가) + `/execute-plan` **끝까지 실행** (진행 보고 후 멈추지 않고 마지막 task 까지 — 멈춤은 critical 케이스만) + upstream 5.0.7 버전 표기 제거 |
 | **v4.1.0** | 큰 작업 **파트 마무리** (`/epic-next` · `/epic-handoff` · `epic-close` 스킬 — 에픽 파일 갱신 → 다음 파트 워크트리 → 자식 세션 인수인계) + `/brain-guide` (brainstorm / epic / fast-tasks 중 무엇을 쓸지 안내) + 커맨드가 감싸는 스킬을 `/` 메뉴에서 숨김 + **TDD 규율 스킬 제거** (테스트 먼저 순서는 실행 단계에 유지) + `/execute-plan` · `/slice` 진입 시 뮤테이션 도구 사전 확인 + `/worktree` 재분기 판별을 출력값으로만 |

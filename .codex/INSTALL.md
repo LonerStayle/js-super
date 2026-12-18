@@ -14,7 +14,7 @@ codex plugin add js-super@js-super
 
 첫 줄의 `LonerStayle/js-super`는 GitHub 주소 `https://github.com/LonerStayle/js-super.git`의 줄임말입니다.
 기본 브랜치 `main`을 따라가려면 위 명령을 그대로 사용합니다. 특정 릴리스만 설치하려면 첫 줄을
-`codex plugin marketplace add https://github.com/LonerStayle/js-super.git --ref v4.4.0`처럼 태그를 지정한 명령으로 바꿉니다.
+`codex plugin marketplace add https://github.com/LonerStayle/js-super.git --ref v4.5.0`처럼 태그를 지정한 명령으로 바꿉니다.
 
 ## 로컬 사본에서 설치
 
@@ -31,7 +31,7 @@ codex plugin add js-super@js-super
 
 1. 작업할 프로젝트에서 새 Codex 세션을 엽니다. 병렬 실행이 필요하면 `codex --subagents`를 사용합니다.
 2. `/skills` 또는 `$`로 `js-super:brainstorm`과 `js-super:execute-plan`을 찾습니다.
-3. 일반 대화에서 자동으로 시작하려면 `/hooks`에서 **js-super@js-super → SessionStart**의 경로와 [실행 파일](../adapters/codex/session_start.py)을 검토합니다. 신뢰한 후 새 세션에서 적용됩니다. 신뢰하지 않아도 명시 호출은 가능합니다.
+3. 브레인스토밍은 `$js-super:brainstorm`을 직접 실행합니다. `/hooks`에서 **js-super@js-super → SessionStart**의 [실행 파일](../adapters/codex/session_start.py)을 신뢰해도 일반 대화에서 자동으로 시작하지 않습니다. 명령은 훅 신뢰 여부와 관계없이 사용할 수 있습니다.
 4. 파일을 만들지 않고 시작 방법만 추천받으려면 아래 문장을 **Codex 대화창**에 입력합니다.
 
 ```text
