@@ -13,6 +13,7 @@ ENTRY = ROOT / "adapters/codex/skills"
 EXPLICIT = {"fast-tasks", "merge-back-worktree", "remove-worktree"}
 # An implicit invocation of the underlying skill would bypass the command policy.
 INTERNAL = {
+    "brainstorming",
     "auto-brainstorming", "auto-tech-design", "auto-writing-plans", "auto-executing-plans",
     "paired-spec-writing", "epic-close", "worktree-merge-back", "worktree-remove",
 }

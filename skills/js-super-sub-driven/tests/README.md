@@ -29,7 +29,7 @@
 
 | Fixture | 검증 대상 | 연결 AC | 자동? |
 |---|---|---|---|
-| H1-router-small | small 신호 자동 라우팅 → og-brainstorming | AC-6, FR-3 | (수동 dogfood) |
+| H1-router-small | 일반 요청은 기획 생략, 명령으로 시작한 작은 수정은 `/og-brainstorm` 안내 | AC-6, FR-3 | (수동 dogfood) |
 | H2-router-ambiguous | 모호 피처 → AskUserQuestion 게이트 | AC-7, FR-3 | (수동 dogfood) |
 | H3-adaptive-na | 비활성 토픽 dialogue 스킵 + N/A 한 줄 | AC-1, AC-8, FR-1 | (수동 dogfood) |
 | H4-preflight-fail | 변경이력 entry 존재 시 exit 1 + 게이트 | AC-11, FR-4 | (수동 dogfood) |

@@ -51,7 +51,7 @@ echo ""
 
 # Turn 1: Start brainstorming
 echo ">>> Turn 1: Brainstorming request..."
-claude -p "I want to add user authentication to my app. Help me think through this." \
+claude -p "/js-super:brainstorm Add user authentication to my app" \
     --model haiku \
     --plugin-dir "$PLUGIN_DIR" \
     --dangerously-skip-permissions \

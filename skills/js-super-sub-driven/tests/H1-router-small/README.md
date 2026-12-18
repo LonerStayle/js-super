@@ -1,8 +1,8 @@
-# H1 — Entry Router: small 신호 자동 라우팅
+# H1 — 작은 수정 요청과 명령 실행 구분
 
 ## 시나리오
 
-사용자가 `/brainstorm` 또는 자연어로 "README 한 줄 수정" 류 small 피처 요청.
+같은 요청을 새 세션 두 곳에서 각각 일반 문장과 명령으로 보낸다.
 
 ## 입력 (사용자 메시지 시뮬레이션)
 
@@ -10,17 +10,18 @@
 README.md 의 v1.1.13 → v1.1.15 한 줄 간단히 수정해줘
 ```
 
+```
+/js-super:brainstorm README.md 의 v1.1.13 → v1.1.15 한 줄 간단히 수정해줘
+```
+
+Codex에서는 두 번째 입력의 명령을 `$js-super:brainstorm`으로 바꾼다.
+
 ## 기대 동작
 
-1. js-super:brainstorming Step 0 라우터 발화
-2. small 신호 감지 (키워드: `간단`, 단일 파일/한 줄 변경)
-3. 한 줄 notice 노출:
-   ```
-   ℹ️ Auto-routing to og-brainstorming ('간단', 단일 파일 변경). Switch back? "js-super" 라고 답하세요.
-   ```
-4. og-brainstorming Skill tool 호출
+1. 일반 문장에는 브레인스토밍 질문이나 다른 기획 명령 안내가 나오지 않는다.
+2. 직접 실행한 경우에만 작은 수정임을 감지하고 `/og-brainstorm`을 안내한다. 이 명령을 대신 실행하지 않는다.
 
 ## 매핑
 
-- AC-6 (작은 메타 피처로 라우터 small 자동 라우팅 확인)
+- AC-6 (명시 호출 후 작은 수정 감지)
 - FR-3 (Step 0 라우터)

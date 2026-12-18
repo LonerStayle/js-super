@@ -22,6 +22,15 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def frontmatter(text):
+    return yaml.safe_load(text.split("---", 2)[1])
+
+
+def assert_explicit_only(folder):
+    policy = yaml.safe_load((folder / "agents/openai.yaml").read_text(encoding="utf-8"))
+    assert policy["policy"]["allow_implicit_invocation"] is False, folder
+
+
 def test_manifests_and_generated_entries():
     subprocess.run([sys.executable, ROOT / "adapters/codex/generate.py", "--check"], check=True)
     manifest = read_json(ROOT / ".codex-plugin/plugin.json")
@@ -35,7 +44,7 @@ def test_manifests_and_generated_entries():
     for folder in manifest["skills"]:
         for skill in (ROOT / folder).glob("*/SKILL.md"):
             text = skill.read_text(encoding="utf-8")
-            meta = yaml.safe_load(text.split("---", 2)[1])
+            meta = frontmatter(text)
             name = meta["name"]
             assert name == skill.parent.name and name not in names
             names.add(name)
@@ -47,6 +56,62 @@ def test_manifests_and_generated_entries():
                     ROOT / "commands" / f"{name}.md",
                 ]
     assert {"brainstorm", "execute-plan", "slice", "check-code", "epic"} <= names
+
+
+def test_codex_honors_claude_command_restrictions():
+    for command in (ROOT / "commands").glob("*.md"):
+        if frontmatter(command.read_text(encoding="utf-8")).get("disable-model-invocation"):
+            assert_explicit_only(ROOT / "adapters/codex/skills" / command.stem)
+
+
+def new_skill_examples():
+    # Personal skills are written by the command, outside the plugin generator.
+    text = (ROOT / "commands/new-skill.md").read_text(encoding="utf-8")
+    section = text.split("### 3-4.", 1)[1].split("### 3-5.", 1)[0]
+    return section, re.findall(r"```yaml\n(.*?)\n```", section, re.DOTALL)
+
+
+def test_new_skill_invocation_examples():
+    section, examples = new_skill_examples()
+    pairs = re.findall(r"`disable-model-invocation: (true|false)`\s*\|\s*"
+                       r"`allow_implicit_invocation: (true|false)`", section)
+    assert set(pairs) == {("true", "false"), ("false", "true")}
+    claude, codex, policy = map(yaml.safe_load, examples)
+    assert claude["disable-model-invocation"] is True
+    assert claude["user-invocable"] is True
+    assert codex == {"name": claude["name"], "description": claude["description"]}
+    assert policy["policy"]["allow_implicit_invocation"] is False
+
+
+def test_brainstorm_requires_a_command():
+    internal = ROOT / "skills/brainstorming"
+    skill = frontmatter((internal / "SKILL.md").read_text(encoding="utf-8"))
+    # Claude must still be able to delegate from a user-invoked command.
+    assert skill["user-invocable"] is False
+    assert not skill.get("disable-model-invocation")
+    assert_explicit_only(internal)
+    for name in ("brainstorm", "epic-handoff"):
+        command = (ROOT / f"commands/{name}.md").read_text(encoding="utf-8")
+        meta = frontmatter(command)
+        assert meta["disable-model-invocation"] is True
+        assert meta.get("user-invocable", True) is True
+        assert f"/{name}" in skill["description"]
+        assert "js-super:brainstorming" in command
+
+
+@pytest.mark.parametrize("harness", ["claude", "codex"])
+def test_startup_does_not_prompt_for_brainstorming(harness, tmp_path):
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path)}
+    if harness == "claude":
+        env["CLAUDE_PLUGIN_ROOT"] = str(ROOT)
+        command = ["bash", ROOT / "hooks/session-start"]
+    else:
+        command = [sys.executable, "-I", ROOT / "adapters/codex/session_start.py"]
+    output = json.loads(subprocess.check_output(command, env=env, cwd=tmp_path))
+    context = output["hookSpecificOutput"]["additionalContext"].replace(str(ROOT), "")
+    assert (ROOT / "skills/using-superpowers/SKILL.md").read_text().rstrip() in context
+    assert "brainstorm" not in context.lower()
+    assert "브레인스토밍" not in context
 
 
 def inventory(cwd, env):
@@ -82,7 +147,21 @@ def inventory(cwd, env):
             proc.terminate()
 
 
-def check_explicit_prompt(run):
+def check_personal_skill_policy(run, home):
+    _, (_, codex, policy) = new_skill_examples()
+    name = yaml.safe_load(codex)["name"]
+    skill = home / ".agents/skills" / name
+    (skill / "agents").mkdir(parents=True)
+    (skill / "SKILL.md").write_text(f"---\n{codex}\n---\n\nPERSONAL_SKILL_TEST\n")
+    config = skill / "agents/openai.yaml"
+    for allowed in (False, True, False):
+        config.write_text(policy.replace("false", "true") if allowed else policy)
+        prompt = run(CODEX, "debug", "prompt-input", "hello")
+        assert (f"- {name}:" in prompt) == allowed
+    return name
+
+
+def check_explicit_prompt(run, personal_skill):
     """Inspect the CLI's actual model input with a loopback-only Responses stub."""
     from pytest_httpserver import HTTPServer
     from werkzeug.wrappers import Response
@@ -103,14 +182,17 @@ def check_explicit_prompt(run):
 
     with HTTPServer(host="127.0.0.1") as server:
         server.expect_request("/v1/responses", method="POST").respond_with_handler(respond)
-        for name in ("check-code", "execute-plan"):
+        cases = {f"$js-super:{name}": f"commands/{name}.md"
+                 for name in ("brainstorm", "new-skill", "check-code", "execute-plan")}
+        cases[f"${personal_skill}"] = "PERSONAL_SKILL_TEST"
+        for command, marker in cases.items():
             requests.clear()
             run(CODEX, "exec", "--ephemeral", "--sandbox", "read-only",
                 "-c", 'model_provider="fixture"', "-c", 'model_providers.fixture.name="fixture"',
                 "-c", 'model_providers.fixture.wire_api="responses"',
                 "-c", f'model_providers.fixture.base_url="{server.url_for("/v1")}"',
-                f"$js-super:{name} demo")
-            assert requests and f"commands/{name}.md" in requests[0]
+                f"{command} demo")
+            assert requests and marker in requests[0]
             assert "js-super (Codex)." not in requests[0]  # untrusted hook
 
 
@@ -148,10 +230,11 @@ def test_codex_install_discover_run_remove(tmp_path):
                      for p in (src / "skills").glob("*/SKILL.md")})
     assert len(skills) == len(expected)
     assert {s["name"]: Path(s["path"]) for s in skills if s["enabled"]} == expected
-    prompt = run(CODEX, "debug", "prompt-input", "hello")
+    prompt = run(CODEX, "debug", "prompt-input", "Let's make a react todo list")
     implicit = set(re.findall(r"js-super:[a-z0-9-]+(?=:)", prompt))
-    assert "js-super:brainstorm" in implicit
-    assert {"js-super:auto-execute-plan", "js-super:auto-executing-plans",
+    assert "js-super:execute-plan" in implicit
+    assert {"js-super:brainstorm", "js-super:brainstorming",
+            "js-super:auto-execute-plan", "js-super:auto-executing-plans",
             "js-super:remove-worktree", "js-super:slice"}.isdisjoint(implicit)
     for name, path in expected.items():
         policy = path.parent / "agents/openai.yaml"
@@ -165,8 +248,9 @@ def test_codex_install_discover_run_remove(tmp_path):
     output = json.loads(run(*command))["hookSpecificOutput"]
     assert output["hookEventName"] == "SessionStart"
     assert (plugin / "skills/using-superpowers/SKILL.md").read_text() in output["additionalContext"]
+    personal_skill = check_personal_skill_policy(run, home)
     if os.environ.get("JS_SUPER_TEST_LOOPBACK") == "1":
-        check_explicit_prompt(run)
+        check_explicit_prompt(run, personal_skill)
 
     plan = project / "로그인-implementation-plan.md"
     plan.write_text("---\ncommit_policy: none\n---\n")

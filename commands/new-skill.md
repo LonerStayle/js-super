@@ -1,14 +1,19 @@
 ---
-description: "자유 텍스트 한 줄을 받아 프로젝트 또는 전체(글로벌) <slug>/SKILL.md 1 파일로 자동 생성 + js-super 출처 표식 부여."
+description: "명시 호출 전용. 설명을 받아 프로젝트 또는 전체에서 쓸 개인 스킬을 만들고 Claude Code와 Codex의 자동 실행 설정을 맞춥니다."
 argument-hint: "[<slug>] [--project|--global] [--force] [--dry-run] <자유 텍스트 설명>"
 disable-model-invocation: true
 ---
 
 # New Skill 빌더 (프로젝트 / 전체 skill 자동 생성)
 
-**Codex**에서는 아래의 모든 `.claude/skills`를 `.agents/skills`로 바꿉니다. 스킬 이름은 소문자 영숫자와 단일 하이픈으로만 구성하고 64자 이내로 제한합니다. 심링크를 통해 쓰지 않습니다. 미리보기와 실제 YAML에는 `name`과 따옴표로 감싼 `description`을 넣고 Claude 전용 `user-invocable`은 생략합니다. 숨김 옵션을 요청하면 해당 동작을 보장할 수 없음을 알리고 작성 전 확인합니다. 생성 후 새 세션에서 `$이름`으로 확인하도록 안내합니다.
+Claude Code와 Codex 중 어디에서 실행하든 `$ARGUMENTS`를 한 번 해석해 선택한 범위에 **두 도구용 스킬을 함께** 만듭니다. 이름, 설명, 수행 절차와 자동 실행 여부를 일치시킵니다. 도구별 설정은 § 3-4에 따릅니다.
 
-사용자가 `$ARGUMENTS` 로 던진 자유 텍스트를 읽고, **자동 발동 트리거** + **수행 동작** 으로 분해한 뒤 `<SKILL_BASE>/<slug>/SKILL.md` 1 파일을 생성합니다. `<SKILL_BASE>` 는 스코프에 따라 결정됩니다 — 프로젝트면 `<project-root>/.claude/skills`, 전체면 `~/.claude/skills`. 생성 시 js-super 출처 표식 파일 `.js-super-skill.json` 도 함께 작성합니다. skill hot-reload 덕분에 저장 즉시 사용 가능합니다.
+| 대상 | 스킬 폴더 | 폴더 안에 쓸 파일 |
+|---|---|---|
+| Claude Code | `<ROOT>/.claude/skills/<slug>/` | `SKILL.md`, `.js-super-skill.json` |
+| Codex | `<ROOT>/.agents/skills/<slug>/` | `SKILL.md`, `agents/openai.yaml`, `.js-super-skill.json` |
+
+스킬 이름은 64자 이내로 `^[a-z0-9]+(-[a-z0-9]+)*$`를 만족해야 합니다. 두 경로에서 상위 폴더, 파일 또는 백업 경로에 심링크가 있으면 따라 쓰지 않습니다.
 
 ## 1. 사전 검증
 
@@ -17,7 +22,7 @@ disable-model-invocation: true
 > 어떤 skill 을 만들지 한 줄로 설명해주세요.
 >
 > 예: `/new-skill "사용자가 .md 파일을 저장하면 prettier 로 자동 포맷하는 skill"`
-> 예: `/new-skill my-helper "사용자가 X 하면 Y 와 Z 를 차례로 수행"`
+> 예: `/new-skill summarize-pr --project "PR을 요약해 줘. 명령으로만 실행해 줘."`
 > 예: `/new-skill --dry-run "..."` (실제 Write 전 미리보기)
 > 예: `/new-skill auto-format --force "..."` (덮어쓰기 허용)
 
@@ -28,6 +33,7 @@ disable-model-invocation: true
 - **첫 토큰이 kebab-case (소문자 + 하이픈) 패턴 매치** → slug 인자로 인식
 - **`--project` / `--global` 토큰** → 스코프 플래그로 인식 (위치 무관). 둘 다 주면 안내 후 중단
 - **`--force` / `--dry-run` 토큰** → 플래그로 인식 (위치 무관)
+- 자동 실행에 대한 지시와 설정값은 § 3-4에서 처리합니다. 이 값은 스킬 이름, 설명, 수행 단계에 섞지 않습니다.
 - **나머지 (보통 따옴표 묶음)** → 자유 텍스트
 
 예시:
@@ -44,10 +50,10 @@ disable-model-invocation: true
 
 ## 2.5. 스코프 결정 (프로젝트 / 전체)
 
-생성 위치를 결정합니다. 조용한 기본값은 없습니다.
+두 스킬에 공통으로 적용할 위치를 정합니다. 이 단계에서는 폴더를 만들지 않습니다.
 
-- **`--project` 명시** → `<SKILL_BASE>` = `<project-root>/.claude/skills` (현재 작업 디렉토리 기준 `.claude/skills`). 없으면 생성.
-- **`--global` 명시** → `<SKILL_BASE>` = `~/.claude/skills`
+- **`--project` 명시** → `<ROOT>`는 현재 프로젝트 디렉터리입니다.
+- **`--global` 명시** → `<ROOT>`는 사용자 홈 디렉터리입니다.
 - **둘 다 없음** → **`AskUserQuestion` 도구로 스코프를 묻습니다** (응답 전 진행 X):
 
   ```json
@@ -58,15 +64,15 @@ disable-model-invocation: true
         "header": "생성 스코프",
         "multiSelect": false,
         "options": [
-          {"label": "프로젝트", "description": "현재 프로젝트의 `.claude/skills/` — 이 프로젝트에서만 발동"},
-          {"label": "전체(글로벌)", "description": "`~/.claude/skills/` — 모든 프로젝트에서 발동"}
+          {"label": "프로젝트", "description": "현재 프로젝트의 .claude/skills와 .agents/skills에 만듭니다."},
+          {"label": "전체(글로벌)", "description": "홈의 ~/.claude/skills와 ~/.agents/skills에 만듭니다."}
         ]
       }
     ]
   }
   ```
 
-  사용자 선택("프로젝트" / "전체")으로 `<SKILL_BASE>` 확정. 모호하면 1회 재질문 후 확정. `AskUserQuestion` 이 없는 하네스면 위 질문을 prose 로 대체.
+  사용자 선택으로 `<ROOT>`를 확정합니다. 모호하면 한 번 더 묻습니다. 선택 도구가 없으면 대화로 묻습니다.
 - 확정된 스코프 값(`project` / `global`)은 § 5 의 마커 파일 `scope` 필드에 기록합니다.
 
 ## 3. LLM 분해 (5 단계)
@@ -110,18 +116,52 @@ step 폭주 catch 시 다음 한 줄을 사용자에게:
 
   - 무한 clarifying 방지 — 1회만 묻고 사용자 응답으로 확정 또는 abort.
 
-### 3-4. `user-invocable` 결정
+### 3-4. 자동 실행 여부와 메뉴 표시
 
-- 자유 텍스트에 "메뉴에 띄우지 마" / "숨겨" / "감춰" / "자동만" 단서 catch 시 → `user-invocable: false`
-- 외 기본 → `user-invocable: true`
+어느 도구에서 요청했든 호출 방식은 한 번만 정합니다. 사용자가 한쪽 설정만 지정해도 아래 표의 같은 행을 적용합니다. 두 값은 서로 반대인 YAML 불리언입니다. 이 명령 자체의 맨 위 설정은 생성할 스킬에 상속하지 않습니다.
+
+| 사용자 요청 | Claude Code의 `SKILL.md` | Codex의 `agents/openai.yaml` 안 `policy` |
+|---|---|---|
+| 명령으로만, 직접 호출만, 자동 실행 금지 | `disable-model-invocation: true` | `allow_implicit_invocation: false` |
+| 자동 선택 허용, 상황에 맞으면 자동 실행 | `disable-model-invocation: false` | `allow_implicit_invocation: true` |
+
+- 신규 스킬은 별도 지시가 없으면 기존처럼 자동 선택을 허용합니다. 명시 호출 전용이면 기능을 설명하는 문장을 쓰고 § 4-2와 § 4-3의 자동 발동 경고는 생략합니다.
+- 덮어쓸 때 새 지시가 없으면 기존 설정을 유지합니다. 한쪽에만 값이 있으면 그 값을 기준으로 두 설정을 맞춥니다. 두 값 모두 없으면 기본 동작인 자동 선택 허용을 유지합니다. 사용자가 자동 선택을 다시 허용하면 기존 차단값도 바꿉니다.
+- 같은 요청의 두 설정이 충돌하거나 기존 값이 충돌하는데 새 지시가 없으면, 쓰기 전에 `AskUserQuestion`으로 “직접 호출만”과 “자동 선택 허용” 중 하나를 한 번 묻습니다. 응답 전에는 쓰지 않습니다.
+- Claude Code의 `user-invocable`은 메뉴 표시와 직접 호출 여부입니다. 새로 만들 때는 `true`, 갱신할 때는 기존 표시 설정이 기본입니다. “숨겨”, “자동만”이면 `false`로 두고, Codex에서 같은 숨김을 보장할 수 없음을 알린 뒤 작성 전에 확인합니다. 기존 설정까지 합쳤을 때 숨김과 직접 호출 전용이 겹치면 Claude에서 호출할 방법이 없습니다. “메뉴에 표시하고 직접 호출만” 또는 “메뉴에서 숨기고 자동 선택 허용” 중 하나를 확인한 뒤 진행합니다.
+
+예를 들어 “PR을 요약해 줘. 직접 호출만”은 다음과 같습니다. 첫 두 블록은 각 `SKILL.md` 맨 위의 `---` 사이에 들어갑니다.
+
+**Claude Code** · `SKILL.md`
+
+```yaml
+name: summarize-pr
+description: "PR의 변경 내용과 검증 결과를 요약합니다."
+user-invocable: true
+disable-model-invocation: true
+```
+
+**Codex** · `SKILL.md`
+
+```yaml
+name: summarize-pr
+description: "PR의 변경 내용과 검증 결과를 요약합니다."
+```
+
+**Codex** · 같은 스킬 폴더의 `agents/openai.yaml`
+
+```yaml
+policy:
+  allow_implicit_invocation: false
+```
 
 ### 3-5. 충돌 검증
 
-`<SKILL_BASE>/<slug>/SKILL.md` 존재 여부 LS 도구로 확인 (`<SKILL_BASE>` 는 § 2.5 에서 확정한 스코프 기준):
+선택한 범위 안에서 **두 스킬 폴더를 모두 먼저 확인**합니다. 기존 `SKILL.md`, 출처 표식, Codex의 `agents/openai.yaml` 중 하나라도 있으면 충돌입니다. 기존 설정을 읽어 § 3-4를 적용합니다. 값이 불명확하면 임의로 자동 실행을 켜지 않습니다.
 
-- 존재 X → § 5 의 Write 분기로
-- 존재 Y + `--force` 명시 X → § 5 의 abort 분기로
-- 존재 Y + `--force` 명시 Y → § 5 의 백업 + 덮어쓰기 분기로
+- `--dry-run`은 `--force`나 충돌 여부와 관계없이 § 5-1로 갑니다.
+- 한쪽만 충돌해도 `--force`가 없으면 양쪽 모두 쓰지 않고 § 5-2로 갑니다.
+- 충돌 시 `--force`가 있으면 § 5-3, 모두 새 파일이면 § 5-4로 갑니다.
 
 **확정한 스코프 위치만 검증한다.** 반대 스코프(`--project` 면 글로벌, `--global` 이면 프로젝트) 또는 js-super 의 `<plugin>/skills/` cache 의 동일 이름 skill 은 검증 X — 사용자 catch 영역 (§ 6 보고 메시지 끝에 안내).
 
@@ -169,11 +209,11 @@ abort 메시지:
 
 ## 5. Write 또는 Dry-run 분기
 
-아래 모든 분기에서 `<SKILL_BASE>` 는 § 2.5 에서 확정한 스코프 기준 경로입니다 (`<project-root>/.claude/skills` 또는 `~/.claude/skills`).
+쓰기 전에 두 경로와 자동 실행 여부를 알립니다. 두 `SKILL.md`의 공통 내용은 한 번만 작성하고, 도구별 호출 표기와 설정만 구분합니다. 개인 스킬에는 플러그인 생성기를 실행하지 않습니다.
 
 ### 마커 파일 규약 (출처 표식)
 
-신규 / 덮어쓰기 Write 시 SKILL.md 와 같은 디렉토리에 `.js-super-skill.json` 을 함께 작성합니다. 이 파일이 `/list-skills` 조회·`/remove-skill` 삭제의 js-super 출처 판별 기준입니다.
+각 `SKILL.md` 옆에 `.js-super-skill.json`을 작성합니다. 두 표식에 같은 스코프와 생성 시각을 기록합니다. `/list-skills`와 `/remove-skill`은 실행한 도구의 폴더에서 이 표식을 확인합니다.
 
 ```json
 {
@@ -185,74 +225,34 @@ abort 메시지:
 
 ### 5-1. `--dry-run` 명시 시 (Write X)
 
-frontmatter + 본문 instruction 미리보기만 메인 응답으로 출력:
-
-```
-ℹ️ /<slug> skill 미리보기 (--dry-run, Write X)
-
-저장 위치 (예정): <SKILL_BASE>/<slug>/SKILL.md  (스코프: <project|global>)
-함께 생성: <SKILL_BASE>/<slug>/.js-super-skill.json (출처 표식)
-
----
-<frontmatter + 본문 preview>
----
-
-옵션 빼고 재호출하면 실제 Write 합니다.
-```
+저장할 두 경로, 각 `SKILL.md`의 프론트매터, 공통 본문, Codex의 `agents/openai.yaml`, 두 출처 표식과 충돌 여부를 보여줍니다. 자동 선택 허용 또는 직접 호출 전용인지 함께 표시합니다. 디렉터리, 파일, 백업을 만들거나 수정하지 않습니다.
 
 ### 5-2. 기존 파일 존재 + `--force` 없음 (abort)
 
-```
-⚠️ <SKILL_BASE>/<slug>/SKILL.md 가 이미 존재합니다.
-
-기존 파일: <SKILL_BASE>/<slug>/SKILL.md (<크기> KB, 마지막 수정 <timestamp>)
-
-덮어쓰려면: /new-skill <slug> <스코프 플래그> --force "..." (백업 후 덮어쓰기)
-다른 이름으로: /new-skill <다른-slug> "..."
-미리보기만: /new-skill <slug> --dry-run "..."
-```
+충돌한 경로를 모두 보여주고 어느 쪽도 변경하지 않았다고 알립니다. 다른 이름을 쓰거나 `--dry-run`으로 미리 보거나 `--force`로 백업 후 덮어쓸 수 있다고 안내합니다.
 
 ### 5-3. 기존 파일 존재 + `--force` (백업 + 덮어쓰기)
 
-다음 step 으로 진행 (단일 turn 흐름 — 사용자 응답 wait X):
+1. Read 도구로 덮어쓸 모든 파일을 읽습니다. 기존 Codex YAML에서는 `policy.allow_implicit_invocation`만 갱신하고 다른 설정은 보존합니다. 안전하게 읽거나 수정할 수 없으면 양쪽 모두 중단합니다.
+2. 기존 파일마다 같은 폴더의 `<파일명>.bak-<YYYYMMDDHHMMSS>`에 원문을 백업합니다. 백업 경로가 이미 있거나 백업에 실패하면 원본은 변경하지 않습니다.
+3. 모든 백업이 끝나면 § 5-4로 진행합니다.
 
-1. Read 도구로 기존 `<SKILL_BASE>/<slug>/SKILL.md` 읽기
-2. Write 도구로 `<SKILL_BASE>/<slug>/SKILL.md.bak-<YYYYMMDDHHMMSS>` 에 1번에서 읽은 내용 그대로 저장
-3. Write 도구로 `<SKILL_BASE>/<slug>/SKILL.md` 덮어쓰기 (새 본문)
-4. Write 도구로 `<SKILL_BASE>/<slug>/.js-super-skill.json` 작성 (위 마커 규약, 이미 있으면 갱신)
-5. § 6 의 성공 보고 + 백업 경로 한 줄 추가
+### 5-4. 쓰기와 확인
 
-### 5-4. 신규 (정상 Write)
-
-1. `<SKILL_BASE>/<slug>/` 디렉토리 생성 (필요 시)
-2. `<SKILL_BASE>/<slug>/SKILL.md` 작성
-3. Write 도구로 `<SKILL_BASE>/<slug>/.js-super-skill.json` 작성 (위 마커 규약)
-4. § 6 의 성공 보고
+1. 필요한 폴더를 만듭니다. Codex의 `agents/openai.yaml`을 먼저 써서 새 스킬이 설정 없이 노출되는 일을 방지합니다.
+2. 각 `SKILL.md`에 `name`과 따옴표로 감싼 한 줄 `description`을 넣습니다. Claude Code에만 `user-invocable`과 `disable-model-invocation`을 추가합니다. 두 본문과 출처 표식을 작성합니다.
+3. 다섯 파일을 다시 읽고 이름, 설명, 수행 절차, 출처 표식을 확인합니다. § 3-4에서 결정한 행과 두 자동 실행 설정을 각각 대조하고 Claude의 메뉴 설정까지 일치할 때만 성공으로 보고합니다.
+4. 쓰기나 확인이 실패하면 중단합니다. 이번에 쓴 내용이 그대로인 파일만 복구 대상으로 삼습니다. 덮어쓴 원본은 백업에서 복구하고 이번에 새로 만든 파일만 정리합니다. 도중에 바뀐 파일은 건드리지 않습니다. 복구하지 못한 파일은 경로와 백업 위치를 알립니다.
 
 ## 6. 보고 양식
 
 ### 6-1. 성공
 
-```
-✅ /<slug> skill 이 <SKILL_BASE>/<slug>/SKILL.md 에 생성되었습니다. (스코프: <project|global>)
+선택한 범위, 두 스킬 경로, 출처 표식과 백업 위치, 자동 선택 허용 여부를 요약합니다. 자동 선택이 켜져 있으면 발동 조건도 알려줍니다.
 
-발동 조건: <description 1줄 요약>
-출처 표식: <SKILL_BASE>/<slug>/.js-super-skill.json (이 파일이 있어야 /list-skills 조회·/remove-skill 삭제 대상이 됩니다)
-
-저장 즉시 사용 가능합니다 (skill hot-reload).
-- 사용자 명시 호출: /<slug>
-- 자동 발동: Claude 가 description 매칭 판단 시 (프로젝트 스코프면 이 프로젝트에서만)
-```
-
-(`--force` 시 추가 한 줄):
-```
-백업: <SKILL_BASE>/<slug>/SKILL.md.bak-<timestamp>
-```
-
-(다른 위치 동일 이름 가능성 한 줄 — 확정 스코프 외 위치는 검증 X 이므로):
-```
-ℹ️ 반대 스코프 또는 다른 플러그인의 동일 이름 skill 이 있으면 자동 발동 우선순위가 모호해질 수 있습니다. 명시 호출 (`/<slug>`) 시 프로젝트 skill 이 글로벌보다 우선.
-```
+- Claude Code에서는 `/<slug>`로 호출합니다. `user-invocable: false`면 직접 호출이 숨겨졌다고 알립니다.
+- Codex에서는 새 세션에서 `$<slug>`로 확인하도록 안내합니다.
+- 반대 범위나 다른 플러그인의 동일 이름은 확인하지 않았습니다. 목록과 정리는 도구별로 별개입니다.
 
 ### 6-2. Dry-run — § 5-1 그대로
 
@@ -271,17 +271,21 @@ frontmatter + 본문 instruction 미리보기만 메인 응답으로 출력:
 
 ## 8. dogfood 시나리오 (사용자 검증용)
 
-빌더 동작 검증 시 다음 8 시나리오 참고:
+각 시나리오는 다른 도구에서 실행해도 같은 설정이 나와야 합니다.
 
 | 시나리오 | 입력 | 기대 |
 |---|---|---|
-| T-1 happy path (slug 자동) | `/new-skill "사용자가 X 하면 Y 와 Z 차례로 수행"` | `~/.claude/skills/<auto-slug>/SKILL.md` 생성 + § 6-1 보고 |
-| T-2 slug 명시 | `/new-skill my-helper "..."` | `~/.claude/skills/my-helper/SKILL.md` 생성 |
+| T-1 이름 자동 결정 | `/new-skill "사용자가 X 하면 Y 와 Z 차례로 수행"` | 범위를 한 번 물은 뒤 두 폴더에 같은 이름으로 생성 |
+| T-2 이름 지정 | `/new-skill my-helper --project "..."` | 프로젝트의 두 폴더에 생성, 기본은 자동 선택 허용 |
 | T-3 dry-run | `/new-skill --dry-run "..."` | 메인 응답 preview + Write X |
 | T-4 충돌 + force X | (T-1 직후 재호출) | abort + 기존 파일 안내 |
 | T-5 충돌 + --force | `/new-skill my-helper --force "..."` | 백업 (`.bak-<timestamp>`) + 덮어쓰기 |
 | T-6 비밀값 catch | `/new-skill "AWS_KEY=AKIA... 박아"` | abort + 비밀값 catch 안내 |
 | T-7 description 길이 위반 | `/new-skill "150자 넘는 길고 모호한 설명..."` | 자동 trim + 사용자 알림 |
-| T-8 hot-reload 검증 | T-1 결과 직후 `/<slug>` 호출 | skill 본문 로드 + 동작 |
+| T-8 직접 호출 | Claude Code에서 `/<slug>`, Codex 새 세션에서 `$<slug>` | 두 도구에서 같은 절차 실행 |
+| T-9 한쪽만 지정 | `disable-model-invocation: true` 또는 `allow_implicit_invocation: false` 중 하나만 요청 | 두 도구에서 명시 호출 전용 |
+| T-10 기존 설정 | 한쪽만 직접 호출 전용으로 지정된 스킬을 `--force`로 갱신 | 별도 지시가 없으면 두 쪽 모두 직접 호출 전용 유지 |
+| T-11 다시 허용 | 자동 선택 허용을 지정해 `--force`로 갱신 | 기존 차단 해제, 다른 Codex 설정 보존 |
+| T-12 한쪽 충돌 | Codex 정책 파일만 이미 존재 | `--force`가 없으면 양쪽 모두 변경 없음 |
 
 T-1 / T-3 / T-4 / T-8 = critical. T-5 / T-6 / T-7 = edge case.

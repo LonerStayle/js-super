@@ -1,6 +1,6 @@
 ---
 name: paired-spec-writing
-description: /brainstorm-design 커맨드 명시 호출로만 진입 — 자유 요청에서 자동 선택 금지 (기본 진입은 brainstorming). 소크라테스 대화를 한 번에 끝내 요구사항과 기술설계 양쪽 내용을 모은 뒤, 메인이 <slug>-requirements.md 와 <slug>-tech-design.md 를 연달아 작성한다. 이어서 두 문서 검증을 한 번에 → 결합 승인 한 번 → 변경이력 두 건 → 산출물 깊이 선택.
+description: /brainstorm-design 커맨드 명시 호출로만 진입 — 자유 요청에서 자동 선택 금지. 소크라테스 대화를 한 번에 끝내 요구사항과 기술설계 양쪽 내용을 모은 뒤, 메인이 <slug>-requirements.md 와 <slug>-tech-design.md 를 연달아 작성한다. 이어서 두 문서 검증을 한 번에 → 결합 승인 한 번 → 변경이력 두 건 → 산출물 깊이 선택.
 user-invocable: false
 ---
 

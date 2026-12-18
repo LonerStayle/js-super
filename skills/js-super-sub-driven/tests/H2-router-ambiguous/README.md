@@ -7,18 +7,18 @@
 ## 입력
 
 ```
-로그 포맷 변경하고 싶어
+/js-super:brainstorm 로그 포맷 변경하고 싶어
 ```
+
+Codex에서는 `$js-super:brainstorm 로그 포맷 변경하고 싶어`를 입력한다.
 
 ## 기대 동작
 
 1. js-super:brainstorming Step 0 라우터 발화
 2. small 신호 부재 (키워드 X, 단일 파일/함수 명시 X)
-3. AskUserQuestion 호출:
-   - question: "이 피처는 og-brainstorming(가벼운 단발) 또는 js-super:brainstorming(3-MD 풀 트랙) 중 어느 모드로 진행할까요?"
-   - header: "진입 모드"
-   - options: og-brainstorming / js-super:brainstorming
-4. 사용자 선택 → 해당 skill 진입
+3. 가벼운 원본 흐름과 js-super 흐름 중 어느 쪽으로 진행할지 묻는다.
+4. 원본 흐름을 고르면 `/og-brainstorm`을 안내하고 기다린다. js-super를 고르면 기획 대화를 진행한다.
+5. 새 세션에서 명령 없이 같은 문장만 입력했을 때는 위 질문이 나오지 않는다.
 
 ## 매핑
 

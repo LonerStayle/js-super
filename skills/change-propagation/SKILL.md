@@ -124,7 +124,7 @@ digraph propagation {
 
 For each approved target:
 
-1. Apply the edit (directly via Edit, or by re-entering the relevant skill — `brainstorming` for 요구사항, `tech-design` for 개발방향, `writing-plans` for 구현계획서)
+1. Apply approved requirements edits directly. Do not start brainstorming during propagation. For design or plan edits, edit directly or re-enter `tech-design` or `writing-plans` as needed.
 2. Invoke `change-history` to append the entry
 3. Cross-link: every entry from the same propagation batch shares the **연관 항목** field listing the other CH-ids in the batch
 
@@ -166,6 +166,6 @@ A propagation run is correct when ALL hold:
 ## Related Skills
 
 - `change-history` — entry recording (called for each target)
-- `brainstorming` / `tech-design` / `writing-plans` — re-entered when an upstream MD edit needs a re-dialogue
+- `tech-design` / `writing-plans` — re-entered when a design or plan edit needs a re-dialogue
 - `verifying-spec` — re-runs after upstream MD changes if scope is non-trivial
 - `risk-annotation` — invoked again if cascading touches code

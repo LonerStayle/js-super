@@ -1,10 +1,14 @@
 ---
 name: brainstorming
-description: You MUST use this before creating any feature, component, or behavior change. Runs a Socratic dialogue — one question at a time, alternatives with tradeoffs, then a free-form requirements doc whose only fixed parts are the title, a `## 요구 항목` section with 요구 N anchors, and the change-log footer. Writes <slug>-requirements.md to docs/features/YYYY-MM-DD-<slug>/. Does NOT cover technical design — that belongs to tech-design.
+description: 사용자가 직접 실행한 /brainstorm 또는 /epic-handoff 명령이 위임할 때만 호출하는 내부 스킬. 일반 대화에서 자동 선택 금지. 대화로 요구사항을 정리해 <slug>-requirements.md를 작성한다.
 user-invocable: false
 ---
 
 # Brainstorming → <slug>-requirements.md (Socratic)
+
+사용자가 `/brainstorm`을 실행했거나 `/epic-handoff`의 인수인계 절차가 이 스킬에 위임했을 때만 시작한다.
+Claude Code 플러그인에서는 `/js-super:brainstorm`, `/js-super:epic-handoff`이고 Codex에서는 `$js-super:brainstorm`, `$js-super:epic-handoff`이다.
+그 외에는 질문이나 문서 작성을 시작하지 않는다. 일반 기능 요청, 명령에 대한 질문, 내부 스킬 이름만으로는 진입하지 않는다.
 
 Codex에서는 [Codex 실행 규칙](../using-superpowers/references/codex-tools.md)을 먼저 적용한다. 선택 도구가 없으면 같은 질문을 대화로 하고 답을 기다린다.
 
@@ -87,7 +91,7 @@ If you find yourself skipping ahead, stop and create the missing task.
 
 ## Anti-Pattern: "This is too simple to need a requirements doc"
 
-Every project goes through this process. A single-function utility, a config change — all of them. "Simple" projects are where unexamined assumptions cause the most wasted work. The doc can be short (a few sentences and one 요구 항목), but you MUST write it and get user approval.
+Once the user starts this workflow, even a single-function utility or a config change needs a requirements doc. The doc can be short (a few sentences and one 요구 항목), but you MUST write it and get user approval.
 
 ## Output
 
@@ -259,7 +263,7 @@ Rationale: gate #8 (RAW 산출물 승인) 에서 이미 사용자 의도가 다�
 
 ## Entry Router (v1.1.15+, FR-3 · v2.8.1+ og 커맨드 전용화 반영)
 
-js-super:brainstorming 진입 시 1순위 발화. `/brainstorm` slash command 진입 / 자연어 진입 ("…를 만들어 / 브레인스토밍 시작해") 모두 동일 path.
+명령이 위임한 주제에 아래 규칙을 적용한다. 주제 없이 실행한 경우에는 먼저 기능 이름을 묻는다.
 
 **중요 (v2.8.1+):** og 흐름은 커맨드 전용(`/og-brainstorm`, `disable-model-invocation`)으로 분리됐다. 라우터는 og 를 **자동 invoke 하지 않는다** — 감지 시 사용자에게 `/og-brainstorm` 실행을 **안내**만 한다.
 

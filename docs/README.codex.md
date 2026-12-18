@@ -25,7 +25,8 @@ Codex CLI 0.179.0에서 설치와 명령 등록을 확인했습니다. 아래 �
 
 ## 자동 실행과 승인
 
-- 새 개발 요청에서 기획을 먼저 시작하려면 [시작 훅을 검토](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)합니다. CLI는 `/hooks`, 데스크톱은 Settings → Hooks에서 확인합니다. 업데이트로 훅이 달라지면 다시 검토합니다.
+- 브레인스토밍은 `$js-super:brainstorm`으로 시작합니다. 일반 개발 요청에는 자동으로 실행되지 않습니다. 직접 실행한 `$js-super:epic-handoff`가 다음 파트의 브레인스토밍을 시작하는 동작은 유지됩니다.
+- [시작 훅](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)은 CLI에서 `/hooks`, 데스크톱에서 Settings → Hooks로 검토합니다. 명령을 직접 실행할 때는 훅을 신뢰할 필요가 없습니다.
 - 선택 도구가 없는 세션에서는 대화로 묻고 답을 기다립니다. `--no-ask`도 질문을 채팅으로 바꿉니다. 설치, 커밋, 삭제 권한은 사용자 선택과 현재 환경 설정을 따릅니다.
 - `$js-super:auto-brainstorm` 등 자동 흐름은 직접 지정한 경우에만 시작합니다. 중간 문서 승인을 자동으로 넘기고 구현까지 이어질 수 있습니다.
 - 병렬 구현, `slice`, 독립 검증에는 보조 에이전트가 필요합니다. 세션에서 보조 에이전트가 허용되어야 합니다. 계획서의 sonnet·opus 힌트는 문서 호환을 위해 유지하고 실제 Codex 작업자는 세션 모델을 상속합니다.
@@ -35,12 +36,18 @@ Codex CLI 0.179.0에서 설치와 명령 등록을 확인했습니다. 아래 �
 
 | 기능 | Codex에서의 동작 |
 |---|---|
-| 개인 스킬 | `new-skill`, `list-skills`, `remove-skill`은 프로젝트와 홈의 `.agents/skills/`를 사용합니다. 기본 제거는 `.agents/removed-skills/`로 옮깁니다. |
+| 개인 스킬 | `new-skill`은 선택한 프로젝트 또는 홈의 `.agents/skills/`와 `.claude/skills/`에 함께 만듭니다. `list-skills`, `remove-skill`은 Codex의 `.agents/skills/`만 다룹니다. 기본 제거는 `.agents/removed-skills/`로 옮깁니다. |
 | 워크트리 | Git 부모 기록과 환경 파일 복사를 유지합니다. Claude 메모리 링크는 만들지 않습니다. |
 | 에픽 인수인계 | 별도 세션에 메시지를 보낼 수 없으면 인수인계 없이 시작할지 묻습니다. |
 | 아침 브리핑 | 프로젝트에서 접근 가능한 자료만 보고합니다. Claude 개인 세션 기록을 읽지 않습니다. |
 | Claude 문서 관리 | `andrej-init`, `update-claude-md`는 명령 이름과 기존 계약에 따라 CLAUDE.md를 대상으로 합니다. |
 | 선택 도구 | [검사 항목별 도구](../README.md#필요한-도구-사용자-환경)가 없으면 건너뛴 항목을 표시합니다. `understand` 계열은 외부 엔진을 별도로 준비합니다. |
+
+## 개인 스킬의 자동 실행 설정
+
+`$js-super:new-skill summarize-pr --project "PR 설명을 한국어로 요약해 줘. 직접 호출만."`을 실행하면 Claude Code의 `/summarize-pr`과 Codex의 `$summarize-pr`로 사용할 수 있습니다. Codex에서는 새 세션을 여세요.
+
+“직접 호출만”, `disable-model-invocation: true`, `allow_implicit_invocation: false` 중 하나만 지정하면 두 도구 모두 자동 실행을 끕니다. 자동 선택을 허용하면 반대 값이 적용됩니다. `--dry-run`으로 두 설정을 미리 볼 수 있습니다. 한쪽에만 기존 파일이 있어도 `--force` 없이는 양쪽 모두 변경하지 않습니다.
 
 ## 업데이트와 제거
 
@@ -66,6 +73,9 @@ codex plugin marketplace remove js-super
 [플러그인 설정](../.codex-plugin/plugin.json)은 공통 스킬과 진입 파일을 함께 등록하고 자동 변환을 끕니다.
 이 저장소 자체가 마켓플레이스입니다. `scripts/sync-to-codex-plugin.sh`는 원본 Superpowers용입니다.
 
+`commands/*.md`에 `disable-model-invocation: true`가 있으면 [생성기](../adapters/codex/generate.py)가 해당 명령의 `agents/openai.yaml`에 `allow_implicit_invocation: false`를 씁니다.
+명령이 위임하는 내부 스킬도 따로 등록되므로, `brainstorming`처럼 자동 선택을 막아야 하는 스킬은 생성기의 `INTERNAL`에도 넣습니다.
+
 개발 의존성을 설치한 뒤 아래 명령으로 생성물을 동기화하고 검사합니다.
 
 ```bash
@@ -80,5 +90,6 @@ CLI가 없으면 설치 테스트를 건너뜁니다. 모델에 요청을 보내
 CI와 같은 명시 호출 검사까지 하려면 테스트 명령 앞에 `JS_SUPER_TEST_LOOPBACK=1`을 붙입니다. 로컬 모의 서버가 모델에 전달될 입력에 명령 파일 경로가 포함되는지 확인합니다.
 
 실제 동작은 새 프로젝트에서 따로 확인합니다. 시작 훅을 신뢰한 새 세션에
-`Let's make a react todo list`를 입력했을 때 코드 작성 전에 기획 질문이 나오는지,
+`Let's make a react todo list`를 입력했을 때 브레인스토밍이 자동으로 시작되지 않는지,
+`$js-super:brainstorm React 할 일 목록`을 실행하면 기획 대화가 시작되는지,
 `$js-super:execute-plan`에서는 실행 방식 선택을 기다리는지, `commit_policy: none`에서는 HEAD가 보존되는지 확인합니다.

@@ -8,6 +8,8 @@ If you were dispatched as a subagent to execute a specific task, skip this skill
 </SUBAGENT-STOP>
 
 <EXTREMELY-IMPORTANT>
+A skill reserved for explicit commands applies only within a workflow the user started by running one of those commands. Quoting a command or asking about it does not start the workflow.
+
 If you think there is even a 1% chance a skill might apply to what you are doing, you ABSOLUTELY MUST invoke the skill.
 
 IF A SKILL APPLIES TO YOUR TASK, YOU DO NOT HAVE A CHOICE. YOU MUST USE IT.
@@ -25,7 +27,7 @@ When you call `TaskCreate` (or any task-creating tool), the task `subject` and `
 - If the user converses in English → write in English
 - If mixed → default to the language of the user's most recent substantive message
 
-This applies to ALL task creation, including tasks created by skills with Checklist sections (brainstorming, tech-design, writing-plans, executing-plans). Do NOT default to English when the user is clearly working in Korean — the task list is part of the user's reading experience.
+This applies to ALL task creation, including tasks created by skills with Checklist sections (tech-design, writing-plans, executing-plans). Do NOT default to English when the user is clearly working in Korean — the task list is part of the user's reading experience.
 
 The same rule applies to user-facing announcements ("Using X skill to do Y...") and progress notices: mirror the user's language unless the skill explicitly mandates a fixed-language output template.
 
@@ -36,7 +38,7 @@ Whenever you ask the user for a decision, choice, approval, or branch — inside
 - yes/no too → `choices: [yes, no]`
 - Multiple options → `choices` enum
 
-Narrow prose exceptions: free-form/long-answer questions (open brainstorming), a simple ack right after a user response, and status/progress notices (not questions).
+Narrow prose exceptions: free-form/long-answer questions, a simple ack right after a user response, and status/progress notices (not questions).
 
 Why: `AskUserQuestion` fires the elicitation notification, so the user catches the question even while away from the terminal. Prose questions fire nothing and get missed.
 
@@ -64,14 +66,11 @@ Skills use Claude Code tool names. Non-CC platforms: see `references/copilot-too
 
 ## The Rule
 
-**Invoke relevant or requested skills BEFORE any response or action.** Even a 1% chance a skill might apply means that you should invoke the skill to check. If an invoked skill turns out to be wrong for the situation, you don't need to use it.
+**Check entry conditions first, then invoke applicable skills BEFORE any response or action.** If an eligible skill has even a 1% chance of applying, invoke it to check. If it turns out to be wrong for the situation, you don't need to use it.
 
 ```dot
 digraph skill_flow {
     "User message received" [shape=doublecircle];
-    "About to EnterPlanMode?" [shape=doublecircle];
-    "Already brainstormed?" [shape=diamond];
-    "Invoke brainstorming skill" [shape=box];
     "Might any skill apply?" [shape=diamond];
     "Invoke Skill tool" [shape=box];
     "Announce: 'Using [skill] to [purpose]'" [shape=box];
@@ -79,11 +78,6 @@ digraph skill_flow {
     "Create TaskCreate task per item" [shape=box];
     "Follow skill exactly" [shape=box];
     "Respond (including clarifications)" [shape=doublecircle];
-
-    "About to EnterPlanMode?" -> "Already brainstormed?";
-    "Already brainstormed?" -> "Invoke brainstorming skill" [label="no"];
-    "Already brainstormed?" -> "Might any skill apply?" [label="yes"];
-    "Invoke brainstorming skill" -> "Might any skill apply?";
 
     "User message received" -> "Might any skill apply?";
     "Might any skill apply?" -> "Invoke Skill tool" [label="yes, even 1%"];
@@ -119,10 +113,9 @@ These thoughts mean STOP—you're rationalizing:
 
 When multiple skills could apply, use this order:
 
-1. **Process skills first** (brainstorming, debugging) - these determine HOW to approach the task
+1. **Process skills first** (e.g. debugging) - these determine HOW to approach the task
 2. **Implementation skills second** (frontend-design, mcp-builder) - these guide execution
 
-"Let's build X" → brainstorming first, then implementation skills.
 "Fix this bug" → debugging first, then domain-specific skills.
 
 ## Skill Types
